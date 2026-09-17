@@ -54,7 +54,7 @@ if Code.ensure_loaded?(Plug) do
       result =
         conn
         |> Guardian.Plug.current_claims(opts)
-        |> verify_claims(opts)
+        |> verify_claims(conn, opts)
 
       {result, conn, opts}
     end
@@ -69,10 +69,29 @@ if Code.ensure_loaded?(Plug) do
       |> Guardian.Plug.maybe_halt(opts)
     end
 
-    @spec verify_claims(Guardian.Token.claims(), Keyword.t()) :: {:ok, Guardian.Token.claims()} | {:error, any}
-    defp verify_claims(claims, opts) do
+    @spec verify_claims(Guardian.Token.claims(), Plug.Conn.t(), Keyword.t()) ::
+            {:ok, Guardian.Token.claims()} | {:error, any}
+    defp verify_claims(claims, conn, opts) do
       to_check = opts |> Keyword.get(:claims) |> Guardian.stringify_keys()
-      Guardian.Token.Verify.verify_literal_claims(claims, to_check, opts)
+
+      with {:ok, claims} <- Guardian.Token.Verify.verify_literal_claims(claims, to_check, opts),
+           do: verify_max_age(claims, conn, opts)
+    end
+
+    # The token module owns the "auth_time" check, so the claims are only handed
+    # to it when the maximum age was asked for.
+    @spec verify_max_age(Guardian.Token.claims(), Plug.Conn.t(), Keyword.t()) ::
+            {:ok, Guardian.Token.claims()} | {:error, any}
+    defp verify_max_age(claims, conn, opts) do
+      if Keyword.has_key?(opts, :max_age) do
+        mod = Guardian.Plug.Pipeline.fetch_module!(conn, opts)
+
+        mod
+        |> Guardian.token_module()
+        |> apply(:verify_claims, [mod, claims, opts])
+      else
+        {:ok, claims}
+      end
     end
   end
 end

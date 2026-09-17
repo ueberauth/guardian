@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+* **Behaviour change.** `Guardian.Plug.EnsureAuthenticated` honours its
+  documented `max_age` option. A token carrying an `auth_time` claim older than
+  the given maximum age is rejected with `{:unauthenticated, :token_expired}`.
+  The option was documented when it was introduced
+  ([#622](https://github.com/ueberauth/guardian/pull/622)) but never read, so a
+  route that asked for a recent authentication accepted a token of any age
+  unless `max_age` was also configured on the verify plug. Passing `max_age`
+  hands the claims to the token module's `verify_claims/3`; without it the plug
+  still only checks the literal `:claims` option.
+
 ## v2.5.0
 
 ### Added
