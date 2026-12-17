@@ -2,7 +2,7 @@ defmodule GuardianPhoenix.MixProject do
   use Mix.Project
 
   @name :guardian_phoenix
-  @version "2.0.1"
+  @version "2.0.2"
   @elixir_version "~> 1.14"
   @source_url "https://github.com/ueberauth/guardian"
   @source_path "extensions/guardian_phoenix"
