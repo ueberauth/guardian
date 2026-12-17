@@ -2,7 +2,8 @@ defmodule Guardian.DB.Mixfile do
   use Mix.Project
 
   @version "3.0.0"
-  @source_url "https://github.com/ueberauth/guardian_db"
+  @source_url "https://github.com/ueberauth/guardian"
+  @source_path "extensions/guardian_db"
 
   def project do
     [
@@ -10,7 +11,7 @@ defmodule Guardian.DB.Mixfile do
       app: :guardian_db,
       version: @version,
       description: "DB tracking for token validity",
-      elixir: "~> 1.4 or ~> 1.5",
+      elixir: "~> 1.14",
       elixirc_paths: elixirc_paths(Mix.env()),
       package: package(),
       docs: docs(),
@@ -18,8 +19,13 @@ defmodule Guardian.DB.Mixfile do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      test_coverage: [tool: ExCoveralls],
-      preferred_cli_env: [
+      test_coverage: [tool: ExCoveralls]
+    ]
+  end
+
+  def cli do
+    [
+      preferred_envs: [
         coveralls: :test,
         "coveralls.html": :test,
         "coveralls.json": :test
@@ -36,7 +42,7 @@ defmodule Guardian.DB.Mixfile do
 
   defp deps do
     [
-      {:guardian, "~> 1.0 or ~> 2.0"},
+      guardian_dep(),
       {:ecto, "~> 3.0"},
       {:ecto_sql, "~> 3.1"},
       {:postgrex, "~> 0.13", optional: true},
@@ -56,7 +62,7 @@ defmodule Guardian.DB.Mixfile do
     [
       maintainers: ["Daniel Neighman", "Sean Callan", "Sonny Scroggin", "Yordis Prieto"],
       licenses: ["MIT"],
-      links: %{GitHub: @source_url},
+      links: %{GitHub: "#{@source_url}/tree/main/#{@source_path}"},
       files: [
         "lib",
         "CHANGELOG.md",
@@ -71,10 +77,11 @@ defmodule Guardian.DB.Mixfile do
   defp docs do
     [
       main: "readme",
-      homepage_url: @source_url,
-      source_ref: "v#{@version}",
+      homepage_url: "#{@source_url}/tree/main/#{@source_path}",
       source_url: @source_url,
-      extras: ["README.md"]
+      source_url_pattern:
+        "#{@source_url}/blob/guardian_db-v#{@version}/#{@source_path}/%{path}#L%{line}",
+      extras: ["CHANGELOG.md", "README.md"]
     ]
   end
 
@@ -88,5 +95,13 @@ defmodule Guardian.DB.Mixfile do
         "test"
       ]
     ]
+  end
+
+  # Develop and test against the core library in this repository. Set
+  # HEX_PUBLISH to build the package against the published Hex release.
+  defp guardian_dep do
+    if System.get_env("HEX_PUBLISH"),
+      do: {:guardian, "~> 1.0 or ~> 2.0"},
+      else: {:guardian, path: "../.."}
   end
 end

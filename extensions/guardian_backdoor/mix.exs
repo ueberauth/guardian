@@ -2,7 +2,8 @@ defmodule Guardian.Backdoor.Mixfile do
   use Mix.Project
 
   @version "1.1.0"
-  @url "https://github.com/ueberauth/guardian_backdoor"
+  @source_url "https://github.com/ueberauth/guardian"
+  @source_path "extensions/guardian_backdoor"
   @maintainers [
     "Daniel Neighman",
     "Sean Callan",
@@ -16,9 +17,11 @@ defmodule Guardian.Backdoor.Mixfile do
       package: package(),
       maintainers: @maintainers,
       description: "A plug to write faster acceptance tests by skipping the sign-in process.",
-      homepage_url: @url,
-      elixir: "~> 1.4 or ~> 1.5",
-      deps: deps()
+      homepage_url: "#{@source_url}/tree/main/#{@source_path}",
+      source_url: @source_url,
+      elixir: "~> 1.14",
+      deps: deps(),
+      docs: docs()
     ]
   end
 
@@ -28,10 +31,19 @@ defmodule Guardian.Backdoor.Mixfile do
 
   defp deps do
     [
-      {:guardian, "~> 1.0 or ~> 2.0"},
+      guardian_dep(),
       {:plug, "~> 1.3.3 or ~> 1.4"},
-      {:ex_doc, ">= 0.0.0", only: :dev},
+      {:ex_doc, ">= 0.0.0", only: :dev, runtime: false},
       {:credo, ">= 0.0.0", only: [:dev, :test], runtime: false}
+    ]
+  end
+
+  defp docs do
+    [
+      main: "readme",
+      source_url_pattern:
+        "#{@source_url}/blob/guardian_backdoor-v#{@version}/#{@source_path}/%{path}#L%{line}",
+      extras: ["README.md"]
     ]
   end
 
@@ -39,8 +51,16 @@ defmodule Guardian.Backdoor.Mixfile do
     [
       maintainers: @maintainers,
       licenses: ["MIT"],
-      links: %{github: @url},
+      links: %{GitHub: "#{@source_url}/tree/main/#{@source_path}"},
       files: ~w(lib) ++ ~w(LICENSE mix.exs README.md)
     ]
+  end
+
+  # Develop and test against the core library in this repository. Set
+  # HEX_PUBLISH to build the package against the published Hex release.
+  defp guardian_dep do
+    if System.get_env("HEX_PUBLISH"),
+      do: {:guardian, "~> 1.0 or ~> 2.0"},
+      else: {:guardian, path: "../.."}
   end
 end

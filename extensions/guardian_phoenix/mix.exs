@@ -3,8 +3,9 @@ defmodule GuardianPhoenix.MixProject do
 
   @name :guardian_phoenix
   @version "2.0.1"
-  @elixir_version "~> 1.7"
-  @source_url "https://github.com/ueberauth/guardian_phoenix"
+  @elixir_version "~> 1.14"
+  @source_url "https://github.com/ueberauth/guardian"
+  @source_path "extensions/guardian_phoenix"
 
   def project do
     production? = Mix.env() == :prod
@@ -18,10 +19,6 @@ defmodule GuardianPhoenix.MixProject do
       build_embedded: production?,
       start_permanent: production?,
       test_coverage: [tool: ExCoveralls],
-      preferred_cli_env: [
-        "coveralls.html": :test,
-        "coveralls.json": :test
-      ],
       xref: [exclude: [:phoenix]],
       dialyzer: [
         plt_add_deps: :transitive,
@@ -39,6 +36,10 @@ defmodule GuardianPhoenix.MixProject do
     ]
   end
 
+  def cli do
+    [preferred_envs: [coveralls: :test, "coveralls.html": :test, "coveralls.json": :test]]
+  end
+
   def application do
     [
       extra_applications: [:logger]
@@ -50,7 +51,7 @@ defmodule GuardianPhoenix.MixProject do
 
   defp deps do
     [
-      {:guardian, "~> 2.0"},
+      guardian_dep(),
       {:phoenix, "~> 1.6"},
 
       # Test
@@ -81,17 +82,26 @@ defmodule GuardianPhoenix.MixProject do
         "Yordis Prieto"
       ],
       licenses: ["MIT"],
-      links: %{"GitHub" => @source_url}
+      links: %{"GitHub" => "#{@source_url}/tree/main/#{@source_path}"}
     ]
   end
 
   defp docs do
     [
       main: "readme",
-      homepage_url: @source_url,
-      source_ref: "v#{@version}",
+      homepage_url: "#{@source_url}/tree/main/#{@source_path}",
       source_url: @source_url,
+      source_url_pattern:
+        "#{@source_url}/blob/guardian_phoenix-v#{@version}/#{@source_path}/%{path}#L%{line}",
       extras: ["README.md"]
     ]
+  end
+
+  # Develop and test against the core library in this repository. Set
+  # HEX_PUBLISH to build the package against the published Hex release.
+  defp guardian_dep do
+    if System.get_env("HEX_PUBLISH"),
+      do: {:guardian, "~> 2.0"},
+      else: {:guardian, path: "../.."}
   end
 end
