@@ -64,7 +64,7 @@ defmodule Guardian.Phoenix.Socket do
           key :: atom | String.t() | nil
         ) :: Socket.t()
   def put_current_token(socket, token, key \\ :default) do
-    Socket.assign(socket, token_key(key), token)
+    Socket.assign(socket, token_key!(key), token)
   end
 
   @doc """
@@ -77,7 +77,7 @@ defmodule Guardian.Phoenix.Socket do
           atom | String.t() | nil
         ) :: Socket.t()
   def put_current_claims(socket, new_claims, key \\ :default) do
-    Socket.assign(socket, claims_key(key), new_claims)
+    Socket.assign(socket, claims_key!(key), new_claims)
   end
 
   @doc """
@@ -90,7 +90,7 @@ defmodule Guardian.Phoenix.Socket do
           key :: atom | String.t() | nil
         ) :: Socket.t()
   def put_current_resource(socket, resource, key \\ :default) do
-    Socket.assign(socket, resource_key(key), resource)
+    Socket.assign(socket, resource_key!(key), resource)
   end
 
   @doc """
