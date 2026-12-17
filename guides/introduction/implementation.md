@@ -98,7 +98,7 @@ Configuration for your implementation module can be done either in your configur
 
 ## Callbacks
 
-Guardian provides callbacks to allow you to hook into different parts of the authentication lifecycle. These callbacks can be used for any purpose and are used by the [GuardianDB](https://github.com/ueberauth/guardian_db) package.
+Guardian provides callbacks to allow you to hook into different parts of the authentication lifecycle. These callbacks can be used for any purpose and are used by the [GuardianDB](https://github.com/ueberauth/guardian/tree/main/extensions/guardian_db) package.
 
 The most common callbacks to use are:
 

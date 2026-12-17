@@ -391,7 +391,7 @@ end
 
 ### Phoenix
 
-Guardian and Phoenix are perfect together, but to get the most out of the integration be sure to include the [`guardian_phoenix`](https://github.com/ueberauth/guardian_phoenix) library.
+Guardian and Phoenix are perfect together, but to get the most out of the integration be sure to include the [`guardian_phoenix`](https://github.com/ueberauth/guardian/tree/main/extensions/guardian_phoenix) library.
 
 See the Guardian Phoenix documentation for more information.
 
@@ -423,11 +423,11 @@ When using tokens, depending on the type of token you use, nothing may happen by
 For example, JWT tokens by default are not tracked by the application.
 The fact that they are signed with the correct secret and are not expired is usually how validation of if a token is active or not. Depending on your use-case this may not be enough for your application needs.
 If you need to track and revoke individual tokens, you may need to use something like
-[GuardianDb](https://github.com/ueberauth/guardian_db).
+[GuardianDb](https://github.com/ueberauth/guardian/tree/main/extensions/guardian_db).
 
 This will record each token issued in your database, confirm it is still valid on each access and then finally when you `revoke` (called on sign_out or manually) invalidate the token.
 
-For more in-depth documentation please see the [GuardianDb README](https://github.com/ueberauth/guardian_db/blob/master/README.md).
+For more in-depth documentation please see the [GuardianDb README](https://github.com/ueberauth/guardian/blob/main/extensions/guardian_db/README.md).
 
 ## Best testing practices
 
@@ -456,10 +456,19 @@ defmodule HelloWeb.AuthControllerTest do
 end
 ```
 
+## Extensions
+
+The extensions maintained by the Ueberauth team live in this repository under
+[`extensions/`](https://github.com/ueberauth/guardian/tree/main/extensions). Each one is its own Hex package:
+
+| Extension | Hex package |
+| --- | --- |
+| [Token tracking in the database](https://github.com/ueberauth/guardian/tree/main/extensions/guardian_db) | [`guardian_db`](https://hex.pm/packages/guardian_db) |
+| [Phoenix socket integration](https://github.com/ueberauth/guardian/tree/main/extensions/guardian_phoenix) | [`guardian_phoenix`](https://hex.pm/packages/guardian_phoenix) |
+| [Skip sign-in in acceptance tests](https://github.com/ueberauth/guardian/tree/main/extensions/guardian_backdoor) | [`guardian_backdoor`](https://hex.pm/packages/guardian_backdoor) |
+
 ## Related projects
 
-* [GuardianDb](https://github.com/ueberauth/guardian_db) - Token tracking in the database
-* [GuardianPhoenix](https://github.com/ueberauth/guardian_phoenix) - Phoenix integration
 * [sans_password](https://hex.pm/packages/sans_password) - A simple, passwordless authentication system based on Guardian.
 * [protego](https://hex.pm/packages/protego) - Flexible authentication solution for Elixir/Phoenix with Guardian.
 

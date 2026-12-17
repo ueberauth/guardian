@@ -80,3 +80,69 @@ jobs:
 
       - name: Run Credo
         run: mix credo
+
+  Extensions:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        extension:
+          - guardian_backdoor
+          - guardian_db
+          - guardian_phoenix
+    # guardian_db's tests need a database. The other extensions ignore it.
+    services:
+      postgres:
+        image: postgres
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    defaults:
+      run:
+        working-directory: extensions/${{ matrix.extension }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+
+      - name: Install Dependencies
+        run: |
+          mix local.rebar --force
+          mix local.hex --force
+          mix deps.get
+
+      - name: Run Formatter
+        run: mix format --check-formatted
+
+      - name: Run Credo
+        run: mix credo
+
+      - name: Check for Retired or Vulnerable Dependencies
+        run: mix hex.audit
+
+      - name: Compile Without Warnings
+        run: MIX_ENV=test mix compile --warnings-as-errors --force
+
+      # Tests run against guardian from this checkout, so core changes
+      # that break an extension fail here.
+      - name: Run Tests
+        run: mix test
+
+      - name: Build Hex Package
+        env:
+          HEX_PUBLISH: "1"
+        run: |
+          mix deps.get
+          mix hex.build

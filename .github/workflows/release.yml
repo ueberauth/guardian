@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_call:
+    inputs:
+      path:
+        description: Package directory to publish ("." for guardian itself)
+        type: string
+        required: true
     secrets:
       HEX_API_KEY:
         required: true
@@ -12,25 +17,45 @@ jobs:
   publish:
     name: Publish
     runs-on: ubuntu-latest
+    env:
+      # Extensions depend on the published guardian instead of the in-repo path.
+      HEX_PUBLISH: "1"
     steps:
       - uses: actions/checkout@v6
+
+      # Manually published releases are mapped to a package by their tag:
+      # `vX.Y.Z` is guardian, `guardian_<name>-vX.Y.Z` is extensions/guardian_<name>.
+      - name: Resolve Package Path
+        id: package
+        env:
+          INPUT_PATH: ${{ inputs.path }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$INPUT_PATH" ]; then
+            path="$INPUT_PATH"
+          elif [[ "$TAG" =~ ^v[0-9] ]]; then
+            path="."
+          else
+            path="extensions/${TAG%-v*}"
+          fi
+          test -f "$path/mix.exs" || { echo "No mix.exs in $path"; exit 1; }
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
           version-file: .tool-versions
           version-type: strict
-      - name: Restore dependencies cache
-        uses: actions/cache@v5
-        with:
-          path: deps
-          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
-          restore-keys: ${{ runner.os }}-mix-
+
       - name: Install dependencies
+        working-directory: ${{ steps.package.outputs.path }}
         run: |
           mix local.rebar --force
           mix local.hex --force
           mix deps.get
+
       - name: Run Hex Publish
+        working-directory: ${{ steps.package.outputs.path }}
         run: mix hex.publish --yes
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
