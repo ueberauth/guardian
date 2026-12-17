@@ -3,13 +3,13 @@
 > An authentication library for use with Elixir applications.
 
 ![Build Status](https://github.com/ueberauth/guardian/actions/workflows/ci.yml/badge.svg)
-[![Codecov](https://codecov.io/gh/ueberauth/guardian/branch/master/graph/badge.svg)](https://codecov.io/gh/ueberauth/guardian)
+[![Codecov](https://codecov.io/gh/ueberauth/guardian/branch/main/graph/badge.svg)](https://codecov.io/gh/ueberauth/guardian)
 [![Inline docs](https://inch-ci.org/github/ueberauth/guardian.svg)](https://inch-ci.org/github/ueberauth/guardian)
 [![Module Version](https://img.shields.io/hexpm/v/guardian.svg)](https://hex.pm/packages/guardian)
 [![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/guardian/)
 [![Total Download](https://img.shields.io/hexpm/dt/guardian.svg)](https://hex.pm/packages/guardian)
-[![License](https://img.shields.io/hexpm/l/guardian.svg)](https://github.com/ueberauth/guardian/blob/master/LICENSE)
-[![Last Updated](https://img.shields.io/github/last-commit/ueberauth/guardian.svg)](https://github.com/ueberauth/guardian/commits/master)
+[![License](https://img.shields.io/hexpm/l/guardian.svg)](https://github.com/ueberauth/guardian/blob/main/LICENSE)
+[![Last Updated](https://img.shields.io/github/last-commit/ueberauth/guardian.svg)](https://github.com/ueberauth/guardian/commits/main)
 
 Guardian is a token based authentication library for use with Elixir applications.
 
@@ -688,4 +688,4 @@ end
 
 Copyright (c) 2015 Daniel Neighman
 
-This library is MIT licensed. See the [LICENSE](https://github.com/ueberauth/guardian/blob/master/LICENSE) for details.
+This library is MIT licensed. See the [LICENSE](https://github.com/ueberauth/guardian/blob/main/LICENSE) for details.

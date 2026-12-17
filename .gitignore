@@ -32,3 +32,6 @@ guardian-*.tar
 /priv/plts/*.plt.hash
 
 !.tool-versions
+
+# Local commitlint install.
+/node_modules/
