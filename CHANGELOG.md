@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.5.1](https://github.com/ueberauth/guardian/compare/v2.5.0...v2.5.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **permissions:** halt the connection when permissions are rejected ([#756](https://github.com/ueberauth/guardian/issues/756)) ([d899260](https://github.com/ueberauth/guardian/commit/d8992605a78f9fac4bb62630f5eb565b2c04e7ad))
+* **plug:** apply claims and max_age to the refresh_from_cookie fallback ([#757](https://github.com/ueberauth/guardian/issues/757)) ([90f0e61](https://github.com/ueberauth/guardian/commit/90f0e614cb22e531e75ebf0fa2df0da4a2802089))
+* **plug:** enforce max_age in EnsureAuthenticated ([#758](https://github.com/ueberauth/guardian/issues/758)) ([a481367](https://github.com/ueberauth/guardian/commit/a481367481fc9440c183a39503c70493a75181d9))
+
 ## v2.5.0
 
 ### Added
