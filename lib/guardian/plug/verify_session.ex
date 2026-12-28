@@ -30,7 +30,9 @@ if Code.ensure_loaded?(Plug) do
 
     Options:
 
-    * `:claims` - The literal claims to check to ensure that a token is valid
+    * `:claims` - The literal claims to check to ensure that a token is valid.
+      With `verify_token_type: true` in the implementation module's configuration, `typ` defaults
+      to its `default_token_type`.
     * `:max_age` - If the token has an "auth_time" claim, check it is not older than the maximum age.
     * `:refresh_from_cookie` - Looks for and validates a token found in the request cookies. (default `false`)
 
@@ -83,7 +85,7 @@ if Code.ensure_loaded?(Plug) do
       with nil <- Guardian.Plug.current_token(conn, opts),
            {:ok, token} <- find_token_from_session(conn, opts),
            module <- Pipeline.fetch_module!(conn, opts),
-           claims_to_check <- Keyword.get(opts, :claims, %{}),
+           claims_to_check <- Guardian.Plug.claims_to_check(module, opts),
            key <- storage_key(conn, opts),
            verify_opts <- Guardian.Plug.resolve_secret(conn, opts),
            {:ok, claims} <- Guardian.decode_and_verify(module, token, claims_to_check, verify_opts) do

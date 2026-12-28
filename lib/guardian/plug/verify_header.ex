@@ -29,7 +29,9 @@ if Code.ensure_loaded?(Plug) do
 
     Options:
 
-    * `claims` - The literal claims to check to ensure that a token is valid
+    * `claims` - The literal claims to check to ensure that a token is valid.
+      With `verify_token_type: true` in the implementation module's configuration, `typ` defaults
+      to its `default_token_type`.
     * `max_age` - If the token has an "auth_time" claim, check it is not older than the maximum age.
     * `header_name` - The name of the header to search for a token. Defaults to `authorization`.
     * `scheme` - The prefix for the token in the header. Defaults to `Bearer`.
@@ -101,7 +103,7 @@ if Code.ensure_loaded?(Plug) do
       with nil <- Guardian.Plug.current_token(conn, opts),
            {:ok, token} <- fetch_token_from_header(conn, opts),
            module <- Pipeline.fetch_module!(conn, opts),
-           claims_to_check <- Keyword.get(opts, :claims, %{}),
+           claims_to_check <- Guardian.Plug.claims_to_check(module, opts),
            key <- storage_key(conn, opts),
            verify_opts <- Guardian.Plug.resolve_secret(conn, opts),
            {:ok, claims} <- Guardian.decode_and_verify(module, token, claims_to_check, verify_opts) do

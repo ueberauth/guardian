@@ -173,8 +173,8 @@ In this example we'll show it without the Pipeline module. Using the pipeline mo
 pipeline :maybe_auth do
   plug Guardian.Plug.Pipeline, module: AuthMe.UserManager.Guardian,
                                error_handler: AuthMe.UserManager.ErrorHandlers.JSON
-  plug Guardian.Plug.VerifySession, %{"typ" => "access"}
-  plug Guardian.Plug.VerifyHeader, %{"typ" => "access"}
+  plug Guardian.Plug.VerifySession, claims: %{"typ" => "access"}
+  plug Guardian.Plug.VerifyHeader, claims: %{"typ" => "access"}
   # if there isn't anyone logged in we don't want to return an error. Use allow_blank
   plug Guardian.Plug.LoadResource, allow_blank: true
 end
