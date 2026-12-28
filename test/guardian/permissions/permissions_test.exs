@@ -30,13 +30,10 @@ defmodule Guardian.PermissionsTest do
     import Plug.Conn
     @behaviour Guardian.Plug.ErrorHandler
 
+    # Does not halt, the plug under test is responsible for it.
     @impl Guardian.Plug.ErrorHandler
     def auth_error(conn, {type, reason}, _opts) do
-      body = inspect({type, reason})
-
-      conn
-      |> send_resp(403, body)
-      |> halt()
+      send_resp(conn, 403, inspect({type, reason}))
     end
   end
 
@@ -259,6 +256,34 @@ defmodule Guardian.PermissionsTest do
 
       assert conn.halted
       assert {403, _headers, "{:unauthorized, :insufficient_permission}"} = sent_resp(conn)
+    end
+
+    test "it does not halt when the halt option is false", %{conn: conn} do
+      for opts <- [[ensure: %{profile: [:write]}], [one_of: [%{profile: [:write]}]]] do
+        conn = Guardian.Permissions.call(conn, Guardian.Permissions.init([halt: false] ++ opts))
+
+        assert conn.status == 403
+        refute conn.halted
+      end
+    end
+
+    test "it stops the pipeline before the protected action runs", %{conn: conn} do
+      defmodule ProtectedPipeline do
+        use Plug.Builder
+
+        plug(Guardian.Permissions, ensure: %{profile: [:write]})
+        plug(:action)
+
+        def action(conn, _opts) do
+          send(self(), :action_ran)
+          conn
+        end
+      end
+
+      conn = ProtectedPipeline.call(conn, ProtectedPipeline.init([]))
+
+      assert conn.halted
+      refute_received :action_ran
     end
 
     test "with no permissions specified", %{conn: conn} do

@@ -65,6 +65,9 @@ defmodule Guardian.Permissions.Plug do
   defp handle_response(true, conn, _reason, _handler, _opts),
     do: conn
 
-  defp handle_response(false, conn, reason, handler, opts),
-    do: apply(handler, :auth_error, [conn, {:unauthorized, reason}, opts])
+  defp handle_response(false, conn, reason, handler, opts) do
+    handler
+    |> apply(:auth_error, [conn, {:unauthorized, reason}, opts])
+    |> Guardian.Plug.maybe_halt(opts)
+  end
 end
