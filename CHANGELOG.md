@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.0](https://github.com/ueberauth/guardian/compare/v2.5.1...v2.6.0) (2026-12-28)
+
+
+### Features
+
+* **plug:** add verify_token_type to only accept the default token type ([#761](https://github.com/ueberauth/guardian/issues/761)) ([104b0d0](https://github.com/ueberauth/guardian/commit/104b0d0f3a2aacb3740a0ef2aa4ac61ba602d0a1))
+
 ## [2.5.1](https://github.com/ueberauth/guardian/compare/v2.5.0...v2.5.1) (2026-12-28)
 
 
