@@ -104,7 +104,8 @@ defmodule Guardian.Permissions do
   If the token satisfies either the permissions listed in `ensure` or one of
   the sets in the `one_of` key the request will continue. If not, then
   `auth_error` callback will be called on the error handler with
-  `auth_error(conn, {:unauthorized, reason}, options)`.
+  `auth_error(conn, {:unauthorized, reason}, options)` and the connection is halted.
+  Use `halt: false` to leave the connection running after the error handler returns.
   """
 
   @type label :: atom
@@ -123,6 +124,7 @@ defmodule Guardian.Permissions do
           | {:key, atom}
           | {:module, module}
           | {:error_handler, module}
+          | {:halt, boolean}
 
   defmodule PermissionNotFoundError do
     defexception [:message]
