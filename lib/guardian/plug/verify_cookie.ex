@@ -45,6 +45,8 @@ if Code.ensure_loaded?(Plug) do
       implementation modules `default_type`
     * `:ttl` - The time to live of the exchanged token. Defaults to configured values.
     * `:halt` - Whether to halt the connection in case of error. Defaults to `true`
+    * `:claims` - The literal claims the cookie must satisfy. `typ` is ignored here, use
+      `:exchange_from` to restrict the type of the cookie.
     """
 
     import Plug.Conn
@@ -52,6 +54,7 @@ if Code.ensure_loaded?(Plug) do
     import Guardian.Plug, only: [find_token_from_cookies: 2]
 
     alias Guardian.Plug.Pipeline
+    alias Guardian.Token.Verify
 
     @behaviour Plug
 
@@ -66,13 +69,22 @@ if Code.ensure_loaded?(Plug) do
       refresh_from_cookie(conn, opts)
     end
 
-    def refresh_from_cookie(%{req_cookies: %Plug.Conn.Unfetched{}} = conn, opts) do
+    def refresh_from_cookie(conn, opts), do: refresh_from_cookie(conn, opts, [])
+
+    # `parent_opts` are the options of the verify plug that fell back to the cookie. Its `:claims`
+    # and `:max_age` restrict who may pass, so they have to hold for the cookie as well.
+    @doc false
+    @spec refresh_from_cookie(Plug.Conn.t(), Keyword.t(), Keyword.t()) :: Plug.Conn.t()
+    def refresh_from_cookie(%{req_cookies: %Plug.Conn.Unfetched{}} = conn, opts, parent_opts) do
       conn
       |> fetch_cookies()
-      |> refresh_from_cookie(opts)
+      |> refresh_from_cookie(opts, parent_opts)
     end
 
-    def refresh_from_cookie(conn, opts) do
+    def refresh_from_cookie(conn, opts, parent_opts) do
+      {cookie_claims, type_claims} = claims_to_check(opts, parent_opts)
+      opts = inherit_max_age(opts, parent_opts)
+
       with nil <- Guardian.Plug.current_token(conn, opts),
            {:ok, token} <- find_token_from_cookies(conn, opts),
            module <- Pipeline.fetch_module!(conn, opts),
@@ -83,6 +95,8 @@ if Code.ensure_loaded?(Plug) do
            exchange_to <- Keyword.get(opts, :exchange_to, default_type),
            active_session? <- Guardian.Plug.session_active?(conn),
            exchange_opts <- Guardian.Plug.resolve_secret(conn, opts),
+           {:ok, _} <- Verify.verify_literal_claims(%{"typ" => to_string(exchange_to)}, type_claims, opts),
+           :ok <- verify_cookie_claims(module, token, cookie_claims, exchange_opts),
            {:ok, _old, {new_t, new_c}} <-
              Guardian.exchange(module, token, exchange_from, exchange_to, exchange_opts) do
         conn
@@ -106,6 +120,33 @@ if Code.ensure_loaded?(Plug) do
         _ ->
           conn
       end
+    end
+
+    defp claims_to_check(opts, parent_opts) do
+      {type_claims, parent_claims} = parent_opts |> literal_claims() |> Map.split(["typ"])
+      cookie_claims = opts |> literal_claims() |> Map.delete("typ") |> Map.merge(parent_claims)
+
+      {cookie_claims, type_claims}
+    end
+
+    defp literal_claims(opts) do
+      (Keyword.get(opts, :claims) || %{})
+      |> Enum.into(%{})
+      |> Guardian.stringify_keys()
+    end
+
+    defp inherit_max_age(opts, parent_opts) do
+      case Keyword.fetch(parent_opts, :max_age) do
+        {:ok, max_age} -> Keyword.put_new(opts, :max_age, max_age)
+        :error -> opts
+      end
+    end
+
+    # Checked before the exchange because it replaces claims such as `iss` and runs `on_exchange`.
+    defp verify_cookie_claims(_module, _token, claims, _opts) when claims == %{}, do: :ok
+
+    defp verify_cookie_claims(module, token, claims, opts) do
+      with {:ok, _claims} <- Guardian.decode_and_verify(module, token, claims, opts), do: :ok
     end
 
     defp maybe_put_in_session(conn, false, _, _), do: conn

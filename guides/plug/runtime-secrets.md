@@ -80,8 +80,8 @@ end
 
 ### Refreshing from a cookie
 
-`:refresh_from_cookie` is configured with its own options, and they are not inherited from the
-plug that triggered the refresh. A `:secret` on the verify plug therefore does not reach the token
+`:refresh_from_cookie` is configured with its own options. Only `:claims` and `:max_age` are carried
+over from the plug that triggered the refresh. A `:secret` on the verify plug therefore does not reach the token
 exchange, which falls back to the implementation module's `:secret_key`. Set it in both places:
 
 ```elixir
