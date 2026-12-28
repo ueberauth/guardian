@@ -1,7 +1,7 @@
 defmodule Guardian.Backdoor.Mixfile do
   use Mix.Project
 
-  @version "1.1.0"
+  @version "1.1.1"
   @source_url "https://github.com/ueberauth/guardian"
   @source_path "extensions/guardian_backdoor"
   @maintainers [
