@@ -351,6 +351,20 @@ if Code.ensure_loaded?(Plug) do
       end
     end
 
+    # The literal claims a verify plug checks. Without an explicit `typ`, implementation modules
+    # configured with `verify_token_type: true` only accept their default token type.
+    @doc false
+    @spec claims_to_check(module, Keyword.t()) :: Guardian.Token.claims()
+    def claims_to_check(module, opts) do
+      claims = opts |> Keyword.get(:claims, %{}) |> Enum.into(%{}) |> Guardian.stringify_keys()
+
+      if module.config(:verify_token_type, false) do
+        Map.put_new_lazy(claims, "typ", fn -> to_string(module.default_token_type()) end)
+      else
+        claims
+      end
+    end
+
     @spec find_token_from_cookies(conn :: Plug.Conn.t(), Keyword.t()) :: {:ok, String.t()} | :no_token_found
     def find_token_from_cookies(conn, opts \\ []) do
       key =

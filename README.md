@@ -225,6 +225,10 @@ The default token type of `Guardian` is JWT. It accepts many options but you rea
 * `token_ttl` a map of `token_type` to `ttl`. Set specific ttls for specific types of tokens
 * `allowed_drift` The drift that is allowed when decoding/verifying a token in milliseconds
 * `verify_issuer` Default false
+* `verify_token_type` When `true`, `Guardian.Plug.VerifyHeader` and `Guardian.Plug.VerifySession` only accept
+  tokens of the module's `default_token_type` (`"access"`) unless their `:claims` option specifies a `typ`.
+  Default false, which accepts any token type, including refresh tokens and custom types. Recommended for every
+  application that issues more than one type of token.
 * `secret_fetcher` A module used to fetch the secret. Default: `Guardian.Token.Jwt.SecretFetcher`
 * `auth_time` Include an `auth_time` claim to denote the end user authentication time. Default false.
 * `max_age` Specify the maximum time (since the end user authentication) the token will be valid.
@@ -365,7 +369,7 @@ If you wanted to do that manually:
 plug Guardian.Plug.Pipeline, module: MyApp.Guardian,
                              error_handler: MyApp.AuthErrorHandler
 
-plug Guardian.Plug.VerifySession
+plug Guardian.Plug.VerifySession, claims: %{"typ" => "access"}
 ```
 
 ### Plug Error Handlers
