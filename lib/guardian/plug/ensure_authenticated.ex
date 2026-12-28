@@ -55,6 +55,7 @@ if Code.ensure_loaded?(Plug) do
         conn
         |> Guardian.Plug.current_claims(opts)
         |> verify_claims(opts)
+        |> verify_max_age(conn, opts)
 
       {result, conn, opts}
     end
@@ -74,5 +75,19 @@ if Code.ensure_loaded?(Plug) do
       to_check = opts |> Keyword.get(:claims) |> Guardian.stringify_keys()
       Guardian.Token.Verify.verify_literal_claims(claims, to_check, opts)
     end
+
+    @spec verify_max_age({:ok, Guardian.Token.claims()} | {:error, any}, Plug.Conn.t(), Keyword.t()) ::
+            {:ok, Guardian.Token.claims()} | {:error, any}
+    defp verify_max_age({:ok, claims}, conn, opts) do
+      if Keyword.get(opts, :max_age) do
+        module = Guardian.Plug.Pipeline.fetch_module!(conn, opts)
+        verify_module = module.config(:token_verify_module, Guardian.Token.Jwt.Verify)
+        verify_module.verify_claim(module, "auth_time", claims, opts)
+      else
+        {:ok, claims}
+      end
+    end
+
+    defp verify_max_age(error, _conn, _opts), do: error
   end
 end

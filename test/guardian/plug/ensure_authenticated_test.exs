@@ -33,6 +33,22 @@ defmodule Guardian.Plug.EnsureAuthenticatedTest do
     def resource_from_claims(%{"sub" => id}), do: {:ok, %{id: id}}
   end
 
+  defmodule CustomVerify do
+    @moduledoc false
+    use Guardian.Token.Verify
+
+    def verify_claim(_mod, "auth_time", _claims, _opts), do: {:error, :custom_verify}
+    def verify_claim(_mod, _key, claims, _opts), do: {:ok, claims}
+  end
+
+  defmodule CustomVerifyImpl do
+    @moduledoc false
+    use Guardian, otp_app: :guardian, token_module: Guardian.Support.TokenModule, token_verify_module: CustomVerify
+
+    def subject_for_token(%{id: id}, _claims), do: {:ok, id}
+    def resource_from_claims(%{"sub" => id}), do: {:ok, %{id: id}}
+  end
+
   @resource %{id: "bobby"}
 
   setup do
@@ -86,6 +102,34 @@ defmodule Guardian.Plug.EnsureAuthenticatedTest do
       assert {401, _, "{:unauthenticated, \"no\"}"} = sent_resp(conn)
     end
 
+    test "rejects when auth_time is older than max_age", ctx do
+      conn = call_with_auth_time(ctx, Guardian.timestamp() - 7200, max_age: {1, :hour})
+
+      assert conn.halted
+      assert {401, _, "{:unauthenticated, :token_expired}"} = sent_resp(conn)
+    end
+
+    test "rejects a non-numeric auth_time when max_age is given", ctx do
+      conn = call_with_auth_time(ctx, "now", max_age: {1, :hour})
+
+      assert conn.halted
+      assert {401, _, "{:unauthenticated, :invalid_token}"} = sent_resp(conn)
+    end
+
+    test "checks max_age with the configured token_verify_module", ctx do
+      conn = call_with_auth_time(%{ctx | impl: CustomVerifyImpl}, Guardian.timestamp(), max_age: {1, :hour})
+      assert {401, _, "{:unauthenticated, :custom_verify}"} = sent_resp(conn)
+    end
+
+    test "allows an auth_time within max_age", ctx do
+      refute call_with_auth_time(ctx, Guardian.timestamp() - 7200, max_age: {3, :hours}).halted
+    end
+
+    test "ignores auth_time without max_age, and max_age without auth_time", ctx do
+      refute call_with_auth_time(ctx, Guardian.timestamp() - 7200, []).halted
+      refute call_with_auth_time(ctx, nil, max_age: {1, :hour}).halted
+    end
+
     test "allows the plug to continue if the claims do match, with atom keys", ctx do
       conn =
         EnsureAuthenticated.call(
@@ -111,5 +155,11 @@ defmodule Guardian.Plug.EnsureAuthenticatedTest do
       refute conn.halted
       refute conn.status == 401
     end
+  end
+
+  defp call_with_auth_time(ctx, auth_time, opts) do
+    ctx.conn
+    |> Guardian.Plug.put_current_claims(Map.put(ctx.claims, "auth_time", auth_time), [])
+    |> EnsureAuthenticated.call([module: ctx.impl, error_handler: ctx.handler] ++ opts)
   end
 end
