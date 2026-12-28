@@ -30,6 +30,8 @@ if Code.ensure_loaded?(Plug) do
 
     Options:
 
+    * `:claims` - The literal claims to check to ensure that a token is valid
+    * `:max_age` - If the token has an "auth_time" claim, check it is not older than the maximum age.
     * `:refresh_from_cookie` - Looks for and validates a token found in the request cookies. (default `false`)
 
     Any other option is forwarded to `Guardian.decode_and_verify/4`, and from there to the token
@@ -49,6 +51,11 @@ if Code.ensure_loaded?(Plug) do
       implementation modules `default_type`
     * `:ttl` - The time to live of the exchanged token. Defaults to configured values.
     * `:halt` - Whether to halt the connection in case of error. Defaults to `true`
+    * `:max_age` - Overrides the `:max_age` of this plug for the cookie.
+
+    The `:claims` and `:max_age` options of this plug also apply to a request authenticated from
+    the cookie. The cookie must satisfy every literal claim except `typ`, which is compared with
+    `:exchange_to` because the cookie itself has the `:exchange_from` type.
     """
 
     import Plug.Conn
@@ -91,7 +98,7 @@ if Code.ensure_loaded?(Plug) do
 
     defp handle_error(conn, error, opts) do
       if refresh_from_cookie_opts = fetch_refresh_from_cookie_options(opts) do
-        Guardian.Plug.VerifyCookie.refresh_from_cookie(conn, refresh_from_cookie_opts)
+        Guardian.Plug.VerifyCookie.refresh_from_cookie(conn, refresh_from_cookie_opts, opts)
       else
         apply_error(conn, error, opts)
       end
