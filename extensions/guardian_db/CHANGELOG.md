@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/ueberauth/guardian/compare/guardian_db-v3.0.0...guardian_db-v3.0.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **guardian_db:** track tokens created by an exchange ([#763](https://github.com/ueberauth/guardian/issues/763)) ([8e92ff2](https://github.com/ueberauth/guardian/commit/8e92ff22b37f709eb4417cd95ea0e5368a630131))
+
 ## v3.0.0
 
 * Introduced `Guardian.DB.Adapter` behaviour to allow for custom database adapters to be used with Guardian DB.
