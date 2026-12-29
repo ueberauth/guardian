@@ -60,7 +60,7 @@ defmodule Guardian.Backdoor.Mixfile do
   # HEX_PUBLISH to build the package against the published Hex release.
   defp guardian_dep do
     if System.get_env("HEX_PUBLISH"),
-      do: {:guardian, "~> 1.0 or ~> 2.0"},
+      do: {:guardian, "~> 2.4 and >= 2.4.1"},
       else: {:guardian, path: "../.."}
   end
 end
