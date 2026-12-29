@@ -37,8 +37,11 @@ config :guardian, Guardian.DB,
   adapter: Guardian.DB.EctoAdapter, # default
   repo: MyApp.Repo, # Add your repository module
   schema_name: "guardian_tokens", # default
-  token_types: ["refresh_token"], # store all token types if not set
+  token_types: ["refresh"] # store all token types if not set
 ```
+
+Tokens of a type missing from `token_types` are not tracked: they are accepted without a database check and cannot
+be revoked. The names have to match the `typ` claim exactly. Guardian's own types are `"access"` and `"refresh"`.
 
 To use [ETS](https://hexdocs.pm/elixir/erlang-term-storage.html) instead of
 Ecto for storing tokens, set `adapter` to `Guardian.DB.ETSAdapter` and `table`

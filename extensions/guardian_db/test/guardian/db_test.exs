@@ -47,26 +47,26 @@ defmodule Guardian.DBTest do
     assert {:error, :token_not_found} == Guardian.DB.on_verify(context.claims, "The JWT")
   end
 
-  test "on_refresh without a record in the db", context do
-    token = get_token()
-    assert token == nil
-
+  test "on_refresh replaces the old token with the new one", context do
+    old = {"The JWT 1", context.claims}
+    new_claims = %{context.claims | "jti" => "token-uuid2"}
     Guardian.DB.after_encode_and_sign(%{}, "token", context.claims, "The JWT 1")
-    old_stuff = {get_token(), context.claims}
 
-    new_claims = %{
-      "jti" => "token-uuid1",
-      "typ" => "token",
-      "aud" => "token",
-      "sub" => "the_subject",
-      "iss" => "the_issuer",
-      "exp" => Guardian.timestamp() + 2_000_000_000
-    }
+    assert {:ok, ^old, {"The JWT 2", ^new_claims}} =
+             Guardian.DB.on_refresh(old, {"The JWT 2", new_claims})
 
-    Guardian.DB.after_encode_and_sign(%{}, "token", new_claims, "The JWT 2")
-    new_stuff = {get_token("token-uuid1"), new_claims}
+    assert get_token() == nil
+    assert get_token("token-uuid2")
+  end
 
-    assert Guardian.DB.on_refresh(old_stuff, new_stuff) == {:ok, old_stuff, new_stuff}
+  test "on_refresh returns an error when the new token cannot be stored", context do
+    Guardian.DB.after_encode_and_sign(%{}, "token", context.claims, "The JWT 1")
+
+    assert {:error, :token_storage_failure} =
+             Guardian.DB.on_refresh(
+               {"The JWT 1", context.claims},
+               {"The JWT 2", %{"typ" => "token"}}
+             )
   end
 
   test "on_revoke without a record in the db", context do
