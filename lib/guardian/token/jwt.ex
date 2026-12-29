@@ -354,14 +354,10 @@ defmodule Guardian.Token.Jwt do
     `Guardian.Token.Jwt.Verify`
   """
   def verify_claims(mod, claims, options) do
-    result =
-      mod
-      |> apply(:config, [:token_verify_module, Verify])
-      |> apply(:verify_claims, [mod, claims, options])
+    verify_module = mod.config(:token_verify_module, Verify)
 
-    case result do
-      {:ok, claims} -> apply(mod, :verify_claims, [claims, options])
-      err -> err
+    with {:ok, claims} <- verify_module.verify_claims(mod, claims, options) do
+      mod.verify_claims(claims, options)
     end
   end
 
@@ -385,7 +381,7 @@ defmodule Guardian.Token.Jwt do
   * `ttl` - The time to live. See `Guardian.Token.ttl` type
   """
   def refresh(mod, old_token, options) do
-    with {:ok, old_claims} <- apply(mod, :decode_and_verify, [old_token, %{}, options]),
+    with {:ok, old_claims} <- mod.decode_and_verify(old_token, %{}, options),
          {:ok, claims} <- refresh_claims(mod, old_claims, options),
          {:ok, token} <- create_token(mod, claims, options) do
       {:ok, {old_token, old_claims}, {token, claims}}
@@ -407,7 +403,7 @@ defmodule Guardian.Token.Jwt do
   * `ttl` - The time to live. See `Guardian.Token.ttl` type
   """
   def exchange(mod, old_token, from_type, to_type, options) do
-    with {:ok, old_claims} <- apply(mod, :decode_and_verify, [old_token, %{}, options]),
+    with {:ok, old_claims} <- mod.decode_and_verify(old_token, %{}, options),
          {:ok, claims} <- exchange_claims(mod, old_claims, from_type, to_type, options),
          {:ok, token} <- create_token(mod, claims, options) do
       {:ok, {old_token, old_claims}, {token, claims}}
@@ -442,14 +438,13 @@ defmodule Guardian.Token.Jwt do
   defp fetch_allowed_algos(mod, opts) do
     opts
     |> Keyword.get(:allowed_algos)
-    |> Config.resolve_value() || apply(mod, :config, [:allowed_algos, @default_algos])
+    |> Config.resolve_value() || mod.config(:allowed_algos, @default_algos)
   end
 
   defp set_type(%{"typ" => typ} = claims, _mod, _opts) when not is_nil(typ), do: claims
 
   defp set_type(claims, mod, opts) do
-    defaults = apply(mod, :default_token_type, [])
-    typ = Keyword.get(opts, :token_type, defaults)
+    typ = Keyword.get(opts, :token_type, mod.default_token_type())
     Map.put(claims, @type_key, to_string(typ || @default_token_type))
   end
 
@@ -469,8 +464,8 @@ defmodule Guardian.Token.Jwt do
       set_ttl(claims, ttl)
     else
       token_typ = claims |> Map.fetch!("typ") |> to_string()
-      token_ttl = apply(mod, :config, [:token_ttl, %{}])
-      fallback_ttl = apply(mod, :config, [:ttl, @default_ttl])
+      token_ttl = mod.config(:token_ttl, %{})
+      fallback_ttl = mod.config(:ttl, @default_ttl)
 
       ttl = Map.get(token_ttl, token_typ, fallback_ttl)
       set_ttl(claims, ttl)
@@ -513,15 +508,13 @@ defmodule Guardian.Token.Jwt do
     do: Map.put(the_claims, "exp", iat_v + ttl_to_seconds(ttl))
 
   defp set_iss(claims, mod, _opts) do
-    issuer = mod |> apply(:config, [:issuer]) |> to_string()
-    Map.put(claims, "iss", issuer)
+    Map.put(claims, "iss", to_string(mod.config(:issuer)))
   end
 
   defp set_aud(%{"aud" => aud} = claims, _mod, _opts) when not is_nil(aud), do: claims
 
   defp set_aud(claims, mod, _opts) do
-    issuer = mod |> apply(:config, [:issuer]) |> to_string()
-    Map.put(claims, "aud", issuer)
+    Map.put(claims, "aud", to_string(mod.config(:issuer)))
   end
 
   defp set_jti(claims), do: Map.put(claims, "jti", token_id())

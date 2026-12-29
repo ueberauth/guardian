@@ -64,9 +64,10 @@ if Code.ensure_loaded?(Plug) do
     defp respond({{:ok, _}, conn, _opts}), do: conn
 
     defp respond({{:error, reason}, conn, opts}) do
+      handler = Guardian.Plug.Pipeline.fetch_error_handler!(conn, opts)
+
       conn
-      |> Guardian.Plug.Pipeline.fetch_error_handler!(opts)
-      |> apply(:auth_error, [conn, {:unauthenticated, reason}, opts])
+      |> handler.auth_error({:unauthenticated, reason}, opts)
       |> Guardian.Plug.maybe_halt(opts)
     end
 
