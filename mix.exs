@@ -28,7 +28,6 @@ defmodule Guardian.Mixfile do
       homepage_url: @url,
       docs: docs(),
       deps: deps(),
-      elixirc_options: [no_warn_undefined: [Phoenix]],
       dialyzer: dialyxir(),
       test_coverage: [tool: ExCoveralls]
     ]
@@ -60,9 +59,9 @@ defmodule Guardian.Mixfile do
 
   defp dialyxir do
     [
-      plt_add_deps: :transitive,
+      plt_add_deps: :app_tree,
       plt_add_apps: [:mix],
-      flags: [:race_conditions, :no_opaque]
+      flags: [:no_opaque]
     ]
   end
 
@@ -183,7 +182,6 @@ defmodule Guardian.Mixfile do
       {:dialyxir, ">= 0.0.0", only: [:dev], runtime: false},
       {:ex_doc, ">= 0.0.0", only: [:dev], runtime: false},
       {:excoveralls, ">= 0.0.0", only: [:test], runtime: false},
-      {:inch_ex, ">= 0.0.0", only: [:dev], runtime: false},
       {:jason, "~> 1.1", only: [:dev, :test], runtime: false}
     ]
   end
