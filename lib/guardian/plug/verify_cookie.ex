@@ -124,7 +124,11 @@ if Code.ensure_loaded?(Plug) do
 
     defp claims_to_check(opts, parent_opts) do
       {type_claims, parent_claims} = parent_opts |> literal_claims() |> Map.split(["typ"])
-      cookie_claims = opts |> literal_claims() |> Map.delete("typ") |> Map.merge(parent_claims)
+      own_claims = opts |> literal_claims() |> Map.delete("typ")
+
+      # Both levels apply, which one check can only express when they agree.
+      merged = Map.merge(own_claims, parent_claims)
+      cookie_claims = if Map.merge(parent_claims, own_claims) == merged, do: [merged], else: [parent_claims, own_claims]
 
       {cookie_claims, type_claims}
     end
@@ -143,10 +147,27 @@ if Code.ensure_loaded?(Plug) do
     end
 
     # Checked before the exchange because it replaces claims such as `iss` and runs `on_exchange`.
-    defp verify_cookie_claims(_module, _token, claims, _opts) when claims == %{}, do: :ok
-
     defp verify_cookie_claims(module, token, claims, opts) do
-      with {:ok, _claims} <- Guardian.decode_and_verify(module, token, claims, opts), do: :ok
+      claims
+      |> Enum.reject(&(&1 == %{}))
+      |> Enum.find_value(:ok, fn to_check ->
+        case Guardian.decode_and_verify(module, token, to_check, opts) do
+          {:ok, _claims} -> nil
+          error -> expired_error(module, token, opts) || error
+        end
+      end)
+    end
+
+    # Literal claims are compared before the expiry, but an expired cookie is not an invalid one.
+    defp expired_error(module, token, opts) do
+      token_module = Guardian.token_module(module)
+
+      with {:ok, claims} <- token_module.decode_token(module, token, opts),
+           {:error, :token_expired} = error <- token_module.verify_claims(module, claims, opts) do
+        error
+      else
+        _ -> nil
+      end
     end
 
     defp maybe_put_in_session(conn, false, _, _), do: conn
