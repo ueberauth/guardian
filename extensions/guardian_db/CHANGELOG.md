@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.0.2](https://github.com/ueberauth/guardian/compare/guardian_db-v3.0.1...guardian_db-v3.0.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** require guardian 2.4.1 or later in guardian_db and guardian_backdoor ([#781](https://github.com/ueberauth/guardian/issues/781)) ([977840e](https://github.com/ueberauth/guardian/commit/977840ef282ca877a45f44ab1678fa32d6f12673))
+* **guardian_db:** report failures from on_refresh and correct token_types docs ([#780](https://github.com/ueberauth/guardian/issues/780)) ([5f3514e](https://github.com/ueberauth/guardian/commit/5f3514e50e5cc863ea72d3426ef4510ed9963781))
+
 ## [3.0.1](https://github.com/ueberauth/guardian/compare/guardian_db-v3.0.0...guardian_db-v3.0.1) (2026-12-29)
 
 
