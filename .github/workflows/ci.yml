@@ -89,6 +89,9 @@ jobs:
       - name: Run Credo
         run: mix credo
 
+      - name: Check for Retired or Vulnerable Dependencies
+        run: mix hex.audit
+
       - name: Build Hex Package
         run: mix hex.build
 
