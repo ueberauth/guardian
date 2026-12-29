@@ -16,6 +16,18 @@ defmodule Guardian.Token.Verify do
   def verify_claim(_mod, _key, claims, _opts), do: {:ok, claims}
   ```
 
+  A module that replaces `Guardian.Token.Jwt.Verify` is responsible for every check that one
+  makes, including expiry (`exp`, `nbf`), `iss` and `auth_time`. To add to those checks instead of
+  replacing them, run them as well:
+
+  ```elixir
+  def verify_claims(mod, claims, opts) do
+    with {:ok, claims} <- super(mod, claims, opts),
+         do: Guardian.Token.Jwt.Verify.verify_claims(mod, claims, opts)
+  end
+  ```
+
+  or keep the default module and use the `verify_claims` callback of your implementation module.
   """
   @callback verify_claim(
               mod :: module,
@@ -35,7 +47,7 @@ defmodule Guardian.Token.Verify do
 
       def verify_claim(_mod, _claim_key, claims, _opts), do: {:ok, claims}
 
-      defoverridable verify_claim: 4
+      defoverridable verify_claim: 4, verify_claims: 3
     end
   end
 

@@ -389,6 +389,7 @@ defmodule Guardian.Token.JwtTest do
 
     setup do
       claims = %{
+        "iss" => "MyApp",
         "iat" => Guardian.timestamp(),
         "nbf" => Guardian.timestamp() - 1,
         "exp" => Guardian.timestamp() + 5,
@@ -440,6 +441,11 @@ defmodule Guardian.Token.JwtTest do
     test "it verifies when the issuer is correct", ctx do
       claims = Map.put(ctx.claims, "iss", "MyApp")
       assert {:ok, ^claims} = Jwt.verify_claims(ctx.impl, claims, [])
+    end
+
+    test "it is invalid without an issuer when the issuer is verified", ctx do
+      claims = Map.delete(ctx.claims, "iss")
+      assert {:error, :invalid_issuer} = Jwt.verify_claims(ctx.impl, claims, [])
     end
 
     test "it is valid when all is good", ctx do
@@ -658,6 +664,35 @@ defmodule Guardian.Token.JwtTest do
 
     test "exchange reports it", ctx do
       assert {:error, :secret_not_found} = Guardian.exchange(ctx.impl, ctx.jwt, "access", "refresh", secret: nil)
+    end
+  end
+
+  describe "an empty secret" do
+    test "is not used to sign or verify", ctx do
+      {_, jwt} = "" |> JOSE.JWK.from_oct() |> JOSE.JWT.sign(%{"alg" => "HS512"}, ctx.claims) |> JOSE.JWS.compact()
+
+      for secret <- ["", %{"kty" => "oct", "k" => ""}, JOSE.JWK.from_oct("")],
+          opts <- [[secret: secret], [fetched_secret: secret]] do
+        assert {:error, :secret_not_found} = Guardian.decode_and_verify(ctx.impl, jwt, %{}, opts)
+        assert {:error, :secret_not_found} = Guardian.encode_and_sign(ctx.impl, %{id: "1"}, %{}, opts)
+      end
+    end
+  end
+
+  describe "a malformed token" do
+    test "gives an error from peek and revoke instead of raising", ctx do
+      encode = &Base.url_encode64(&1, padding: false)
+      header = encode.(~s({"alg":"HS512"}))
+
+      for jwt <- ["", "a", "a.b", "a.b.c", "..", encode.("x") <> ".e30.AA", header <> "." <> encode.("x") <> ".AA"] do
+        assert ctx.impl.peek(jwt) == nil
+        assert {:error, :invalid_token} = ctx.impl.revoke(jwt)
+        assert {:error, :invalid_token} = ctx.impl.decode_and_verify(jwt)
+      end
+
+      # Readable without verification, but not acceptable to JOSE
+      jwt = encode.(~s({"alg":"HS512","b64":"x"})) <> ".e30.AA"
+      assert {:error, :invalid_token} = ctx.impl.revoke(jwt)
     end
   end
 end

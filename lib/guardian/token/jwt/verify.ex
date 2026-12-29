@@ -8,6 +8,15 @@ defmodule Guardian.Token.Jwt.Verify do
 
   @behaviour Guardian.Token.Verify
 
+  # Claims are verified one by one as found in the token, so a missing issuer has to be caught here.
+  def verify_claims(mod, claims, opts) do
+    with {:ok, verified} <- super(mod, claims, opts) do
+      if apply(mod, :config, [:verify_issuer]) && !Map.has_key?(claims, "iss"),
+        do: {:error, :invalid_issuer},
+        else: {:ok, verified}
+    end
+  end
+
   @impl Guardian.Token.Verify
   @spec verify_claim(
           mod :: module,
