@@ -1,6 +1,6 @@
 {
   ".": "2.6.0",
-  "extensions/guardian_backdoor": "1.1.1",
+  "extensions/guardian_backdoor": "1.1.2",
   "extensions/guardian_db": "3.0.1",
   "extensions/guardian_phoenix": "2.0.2"
 }
