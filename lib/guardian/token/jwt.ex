@@ -47,6 +47,8 @@ defmodule Guardian.Token.Jwt do
   `{:error, :secret_not_found}` rather than falling back to `secret_key`. This keeps a failed
   runtime lookup from silently verifying or signing with the application wide secret.
 
+  An empty string is not a secret either, and fails the same way.
+
   #### Example
 
   ```elixir
@@ -108,7 +110,8 @@ defmodule Guardian.Token.Jwt do
 
   The token verify module by default is `Guardian.Token.Jwt.Verify`.
 
-  This module implements the `Guardian.Token.Verify` behaviour.
+  This module implements the `Guardian.Token.Verify` behaviour. It checks `exp`, `nbf`, `iss` and
+  `auth_time`, and a module configured in its place has to do so too. See `Guardian.Token.Verify`.
   To customize your token validation you have 2 options.
 
   1. Implement the `verify_claims` callback on your implementation
@@ -241,14 +244,15 @@ defmodule Guardian.Token.Jwt do
   @doc """
   Inspect the JWT without any validation or signature checking.
 
-  Return an map with keys: `headers` and `claims`.
+  Return an map with keys: `headers` and `claims`, or `nil` when the token is malformed.
   """
   def peek(_mod, nil), do: nil
 
   def peek(_mod, token) do
     %{headers: JWT.peek_protected(token).fields, claims: JWT.peek_payload(token).fields}
   rescue
-    ArgumentError -> nil
+    # JOSE raises a range of errors for a malformed token
+    _ -> nil
   end
 
   @doc """
@@ -276,7 +280,8 @@ defmodule Guardian.Token.Jwt do
   """
   def create_token(mod, claims, options \\ []) do
     with {:ok, secret_fetcher} <- fetch_secret_fetcher(mod),
-         {:ok, secret} <- secret_fetcher.fetch_signing_secret(mod, options) do
+         {:ok, secret} <- secret_fetcher.fetch_signing_secret(mod, options),
+         :ok <- validate_secret(secret) do
       jose_jwk = jose_jwk(secret)
 
       {_, token} =
@@ -330,7 +335,8 @@ defmodule Guardian.Token.Jwt do
   def decode_token(mod, token, options \\ []) do
     with {:ok, secret_fetcher} <- fetch_secret_fetcher(mod),
          %{headers: headers} <- peek(mod, token),
-         {:ok, raw_secret} <- secret_fetcher.fetch_verifying_secret(mod, headers, options) do
+         {:ok, raw_secret} <- secret_fetcher.fetch_verifying_secret(mod, headers, options),
+         :ok <- validate_secret(raw_secret) do
       secret = jose_jwk(raw_secret)
       algos = fetch_allowed_algos(mod, options)
       verify_result = JWT.verify_strict(secret, algos, token)
@@ -338,6 +344,8 @@ defmodule Guardian.Token.Jwt do
       case verify_result do
         {true, jose_jwt, _} -> {:ok, jose_jwt.fields}
         {false, _, _} -> {:error, :invalid_token}
+        # JOSE could not read the header or the payload
+        {:error, _} -> {:error, :invalid_token}
       end
     else
       {:error, :secret_not_found} = error -> error
@@ -429,6 +437,12 @@ defmodule Guardian.Token.Jwt do
     headers = Keyword.get(opts, :headers, %{})
     Map.merge(%{"alg" => hd(algos)}, headers)
   end
+
+  # Anyone can sign with an empty key.
+  defp validate_secret(""), do: {:error, :secret_not_found}
+  defp validate_secret(%{"kty" => "oct", "k" => ""}), do: {:error, :secret_not_found}
+  defp validate_secret(%JWK{kty: {:jose_jwk_kty_oct, ""}}), do: {:error, :secret_not_found}
+  defp validate_secret(_), do: :ok
 
   defp jose_jwk(%JWK{} = the_secret), do: the_secret
   defp jose_jwk(the_secret) when is_binary(the_secret), do: JWK.from_oct(the_secret)
