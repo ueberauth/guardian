@@ -10,7 +10,7 @@ by adding `guardian_backdoor` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:guardian_backdoor, "~> 1.0.0", only: :test}
+    {:guardian_backdoor, "~> 1.1", only: :test}
   ]
 end
 ```
@@ -69,6 +69,6 @@ navigate_to("/?" <> query_params)
 navigate_to("/?token=#{token}")
 ```
 
-Documentation can be generated with [ExDoc](https://github.com/elixir-lang/ex_doc)
-and published on [HexDocs](https://hexdocs.pm). Once published, the docs can
-be found at [https://hexdocs.pm/guardian_backdoor](https://hexdocs.pm/guardian_backdoor).
+## Documentation
+
+API documentation is available at [hexdocs.pm/guardian_backdoor](https://hexdocs.pm/guardian_backdoor).

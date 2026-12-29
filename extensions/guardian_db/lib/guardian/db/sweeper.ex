@@ -11,7 +11,9 @@ defmodule Guardian.DB.Sweeper do
   ## Example
 
   ```elixir
-    worker(Guardian.DB.Sweeper, [interval: 60 * 60 * 1000])
+  children = [
+    {Guardian.DB.Sweeper, [interval: 60 * 60 * 1000]}
+  ]
   ```
   """
   use GenServer
