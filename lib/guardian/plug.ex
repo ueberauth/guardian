@@ -258,18 +258,37 @@ if Code.ensure_loaded?(Plug) do
       end
     end
 
+    @doc """
+    Signs out of the location given as `:key`, or of every location by default.
+
+    The token is revoked and removed from the connection and the session. If revoking it returns an
+    error it is removed all the same, and the error handler is called. The session is left as it was
+    when a `before_sign_out` callback returns an error, a callback raises, or no error handler is set.
+
+    Options:
+
+    * `:key` - The location to sign out of. Defaults to `:all`.
+    * `:clear_remember_me` - Whether to clear the `remember_me` cookie too. Defaults to `false`.
+    * `:secret` - The secret the tokens were verified with, if it is not the configured one. Accepts
+      a function of the connection, see `resolve_secret/2`.
+
+    Only tokens found on the connection are revoked. With `:all`, tokens in the session that no plug
+    loaded (every session key of the form `guardian_<key>_token`) are removed without being revoked.
+    """
     @spec sign_out(Plug.Conn.t(), module, Guardian.options()) :: Plug.Conn.t()
     def sign_out(conn, impl, opts \\ []) do
+      opts = resolve_secret(conn, opts)
       key = Keyword.get(opts, :key, :all)
       result = do_sign_out(conn, impl, key, opts)
 
       case result do
         {:ok, conn} ->
-          if Keyword.get(opts, :clear_remember_me, false) do
-            clear_remember_me(conn, impl, opts)
-          else
-            conn
-          end
+          maybe_clear_remember_me(conn, impl, opts)
+
+        {:revoke_error, conn, reason} ->
+          conn
+          |> maybe_clear_remember_me(impl, opts)
+          |> handle_unauthenticated(reason, opts)
 
         {:error, reason} ->
           handle_unauthenticated(conn, reason, opts)
@@ -401,28 +420,46 @@ if Code.ensure_loaded?(Plug) do
       {:ok, conn}
     end
 
-    defp cleanup_session({:ok, conn}, opts) do
-      conn =
-        if session_active?(conn) do
-          key =
-            conn
-            |> fetch_key(opts)
-            |> token_key_string()
-
-          conn
-          |> delete_session(key)
-          |> configure_session(renew: true)
-        else
-          conn
-        end
-
-      {:ok, conn}
+    defp maybe_clear_remember_me(conn, impl, opts) do
+      # `:all` names no cookie
+      opts = if opts[:key] == :all, do: Keyword.delete(opts, :key), else: opts
+      if Keyword.get(opts, :clear_remember_me, false), do: clear_remember_me(conn, impl, opts), else: conn
     end
+
+    defp cleanup_session({:ok, conn}, opts), do: {:ok, clear_session_tokens(conn, opts)}
+
+    defp cleanup_session({:revoke_error, conn, reason}, opts),
+      do: {:revoke_error, clear_session_tokens(conn, opts), reason}
 
     defp cleanup_session({:error, _} = err, _opts), do: err
     defp cleanup_session(err, _opts), do: {:error, err}
 
+    defp clear_session_tokens(conn, opts) do
+      if session_active?(conn) do
+        default = conn |> fetch_key(opts) |> token_key_string()
+        stored = conn |> get_session() |> Map.keys() |> Enum.filter(&session_token_key?/1)
+
+        [default | stored]
+        |> Enum.reduce(conn, &delete_session(&2, &1))
+        |> configure_session(renew: true)
+      else
+        conn
+      end
+    end
+
+    defp session_token_key?(key), do: String.starts_with?(key, "guardian_") and String.ends_with?(key, "_token")
+
     defp clear_key(key, {:ok, conn}, impl, opts), do: do_sign_out(conn, impl, key, opts)
+
+    # Carry on with the other keys, but report the first failure.
+    defp clear_key(key, {:revoke_error, conn, reason}, impl, opts) do
+      case do_sign_out(conn, impl, key, opts) do
+        {:ok, conn} -> {:revoke_error, conn, reason}
+        {:revoke_error, conn, _} -> {:revoke_error, conn, reason}
+        err -> err
+      end
+    end
+
     defp clear_key(_, err, _, _), do: err
 
     defp fetch_key(conn, opts),
@@ -438,12 +475,6 @@ if Code.ensure_loaded?(Plug) do
       {:ok, conn}
     end
 
-    defp revoke_token(conn, impl, key, opts) do
-      token = current_token(conn, key: key)
-
-      with {:ok, _} <- impl.revoke(token, opts), do: {:ok, conn}
-    end
-
     defp do_sign_out(%{private: private} = conn, impl, :all, opts) do
       private
       |> Map.keys()
@@ -455,13 +486,14 @@ if Code.ensure_loaded?(Plug) do
     end
 
     defp do_sign_out(conn, impl, key, opts) do
-      with {:ok, conn} <- returning_tuple({impl, :before_sign_out, [conn, key, opts]}),
-           {:ok, conn} <- revoke_token(conn, impl, key, opts),
-           {:ok, conn} <- remove_data_from_conn(conn, key: key) do
-        if session_active?(conn) do
-          {:ok, delete_session(conn, token_key_string(key))}
-        else
-          {:ok, conn}
+      with {:ok, conn} <- returning_tuple({impl, :before_sign_out, [conn, key, opts]}) do
+        revoked = impl.revoke(current_token(conn, key: key), opts)
+        {:ok, conn} = remove_data_from_conn(conn, key: key)
+        conn = if session_active?(conn), do: delete_session(conn, token_key_string(key)), else: conn
+
+        case revoked do
+          {:ok, _} -> {:ok, conn}
+          {:error, reason} -> {:revoke_error, conn, reason}
         end
       end
     end
