@@ -44,8 +44,8 @@ defmodule Guardian.Token.Verify do
   Checks that a time value is within the `allowed_drift` as
   configured for the provided module.
 
-  Allowed drift is measured in seconds and represents the maximum amount of
-  time a token may be expired for an still be considered valid.
+  Allowed drift is configured in milliseconds and represents the maximum amount
+  of time a token may be expired for and still be considered valid.
 
   This is to deal with clock skew.
   """

@@ -24,10 +24,12 @@ defmodule Guardian.Token.Jwt do
   * `allowed_algos` - The allowed algos to use for encoding and decoding. See
     JOSE for available. Default ["HS512"]
   * `ttl` - The default time to live for all tokens. See the type in
-    Guardian.ttl. The default by `Guardian.Token.JWT` is `{4, :weeks}`
+    `t:Guardian.Token.ttl/0`. The default is `{4, :weeks}`
   * `token_ttl` a map of `token_type` to `ttl`. Set specific ttls for specific types of tokens
-  * `allowed_drift` The drift that is allowed when decoding/verifying a token in milli seconds
+  * `allowed_drift` The drift that is allowed when decoding/verifying a token in milliseconds
   * `verify_issuer` Verify that the token was issued by the configured issuer. Default false
+  * `verify_token_type` When `true`, the verify plugs only accept the implementation module's
+    `default_token_type` unless their `:claims` option specifies a `typ`. Default false
   * `secret_fetcher` A module used to fetch the secret. Default: `Guardian.Token.Jwt.SecretFetcher`
 
   Options:
@@ -91,14 +93,14 @@ defmodule Guardian.Token.Jwt do
   {:ok, {old_token, old_claims}, {new_token, new_claims}} =
     MyApp.Tokens.exchange(old_token,
       ["access", "refresh"],
-      "access" secret: {MyModule, :get_my_secret, ["some", "args"]}, ttl: {1, :hour})
+      "access", secret: {MyModule, :get_my_secret, ["some", "args"]}, ttl: {1, :hour})
 
   # refresh a token using defaults
   {:ok, {old_token, old_claims}, {new_token, new_claims}} = MyApp.Tokens.refresh(old_token)
 
   # refresh a token using options
   {:ok, {old_token, old_claims}, {new_token, new_claims}} =
-    MyApp.Tokens.refresh(old_token, ttl: {1, :week}, secret: {MyMod, :get_secret, ["some", "args"})
+    MyApp.Tokens.refresh(old_token, ttl: {1, :week}, secret: {MyMod, :get_secret, ["some", "args"]})
 
   ```
 
@@ -177,7 +179,7 @@ defmodule Guardian.Token.Jwt do
     @moduledoc """
     Provides a behaviour that specifies how to fetch the secret for the token.
 
-    `use Guardian.Token.JWT.SecretFetcher` to provide default implementations of each function.
+    `use Guardian.Token.Jwt.SecretFetcher` to provide default implementations of each function.
     """
 
     @doc """

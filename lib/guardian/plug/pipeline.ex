@@ -16,16 +16,17 @@ if Code.ensure_loaded?(Plug) do
 
     ```elixir
     defmodule MyApp.AuthPipeline do
-    use Guardian.Plug.Pipeline, otp_app: :my_app,
-    module: MyApp.Tokens,
-    error_handler: MyApp.AuthErrorHandler
+      use Guardian.Plug.Pipeline,
+        otp_app: :my_app,
+        module: MyApp.Tokens,
+        error_handler: MyApp.AuthErrorHandler
 
-    @claims %{iss: "IssuerApp"}
+      @claims %{iss: "IssuerApp"}
 
-    plug Guardian.Plug.VerifySession, claims: @claims
-    plug Guardian.Plug.VerifyHeader, claims: @claims, scheme: "Bearer"
-    plug Guardian.Plug.EnsureAuthenticated
-    plug Guardian.Plug.LoadResource, allow_blank: true
+      plug Guardian.Plug.VerifySession, claims: @claims
+      plug Guardian.Plug.VerifyHeader, claims: @claims, scheme: "Bearer"
+      plug Guardian.Plug.EnsureAuthenticated
+      plug Guardian.Plug.LoadResource
     end
     ```
 
@@ -89,8 +90,8 @@ if Code.ensure_loaded?(Plug) do
 
     ```elixir
     plug Guardian.Plug.Pipeline, module: MyApp.Tokens,
-    error_handler: MyApp.AuthErrorHandler
-    plug Guardian.VerifyHeader, scheme: "Bearer"
+      error_handler: MyApp.AuthErrorHandler
+    plug Guardian.Plug.VerifyHeader, scheme: "Bearer"
     ```
 
     Inline pipelines are also good to change the error handler that you want to use.
@@ -100,8 +101,8 @@ if Code.ensure_loaded?(Plug) do
     ```elixir
     # Use the MyApp.AuthErrorHandler for downstream Guardian plugs
     plug Guardian.Plug.Pipeline, module: MyApp.Tokens,
-    error_handler: MyApp.AuthErrorHandler
-    plug Guardian.VerifyHeader, scheme: "Bearer"
+      error_handler: MyApp.AuthErrorHandler
+    plug Guardian.Plug.VerifyHeader, scheme: "Bearer"
 
     # Now change out the error handler for plugs downstream of this one.
     plug Guardian.Plug.Pipeline, error_handler: MyApp.SpecialAuthErrorHandler

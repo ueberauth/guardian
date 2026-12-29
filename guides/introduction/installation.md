@@ -1,33 +1,21 @@
 # Installation
 
-To install Guardian, add an entry to your `mix.exs`:
+Add Guardian to your dependencies in `mix.exs`, then run `mix deps.get`:
 
-``` elixir
+```elixir
 def deps do
   [
-    # ...
-    {:guardian, "~> 1.0"}
+    {:guardian, "~> 2.6"}
   ]
 end
 ```
 
-## Implementation Module
+Next:
 
-Guardian requires knowing some information for how you want your token to behave.
+1. Create an [implementation module](introduction-implementation.html), which tells Guardian how to turn your users into tokens and back.
+2. Configure it. The settings depend on the type of token. For the default, see [JWT tokens](tokens-jwt-start.html).
+3. Add it to your application with the [Plug](plug-start.html) or [Phoenix](phoenix-start.html) guide.
 
-By default, Guardian uses [JWT](https://jwt.io/) as the [default token type](Guardian.Token.Jwt.html) but other token types can be used by implementing the [Guardian.Token](Guardian.Token.html) behaviour.
+Plug and Phoenix are optional. Guardian's plugs are compiled only if your application depends on Plug, and Phoenix sockets are supported by the separate [`guardian_phoenix`](https://hexdocs.pm/guardian_phoenix) package.
 
-## Configuration
-
-Configuration for Guardian is determined by the Token module that is used and may be extended by other modules.
-
-For default setup please see [the default token docs](tokens-jwt-start.html)
-
-## Plug, Phoenix, and Guardian
-
-Most people use Guardian to support HTTP and Websockets with Phoenix.
-
-Phoenix and Plug are not required but if they are present
-Most people use Absinthe to support an HTTP API.
-
-You'll want to read the [Plug](plug-start.html) and [Phoenix](phoenix-start.html) for specific installation and configuration options.
+To build a complete login from scratch, follow the [tutorial](tutorial-start.html).
