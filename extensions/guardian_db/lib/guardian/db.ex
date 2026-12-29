@@ -32,6 +32,9 @@ defmodule Guardian.DB do
 
   * `prefix` - The schema prefix to use.
   * `schema_name` - The name of the schema to use. Default "guardian_tokens".
+  * `token_types` - The types of token to store. Default all. Tokens of any other type are not
+    tracked: they pass `on_verify` and cannot be revoked. The names have to match the `typ` claim
+    exactly, Guardian's own being `"access"` and `"refresh"`.
 
   ### Sweeper
 
@@ -170,13 +173,13 @@ defmodule Guardian.DB do
 
   @doc """
   When a token is refreshed, we invalidate the old token and add the new token
-  in the DB.
+  in the DB. Returns an error if the old token could not be invalidated or the new one not stored.
   """
   def on_refresh({old_token, old_claims}, {new_token, new_claims}) do
-    on_revoke(old_claims, old_token)
-    after_encode_and_sign(%{}, new_claims["typ"], new_claims, new_token)
-
-    {:ok, {old_token, old_claims}, {new_token, new_claims}}
+    with {:ok, _} <- on_revoke(old_claims, old_token),
+         {:ok, _} <- after_encode_and_sign(%{}, new_claims["typ"], new_claims, new_token) do
+      {:ok, {old_token, old_claims}, {new_token, new_claims}}
+    end
   end
 
   @doc """
