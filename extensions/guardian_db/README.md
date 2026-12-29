@@ -40,8 +40,25 @@ config :guardian, Guardian.DB,
   token_types: ["refresh_token"], # store all token types if not set
 ```
 
-To use [ETS](https://hexdocs.pm/elixir/1.16/erlang-term-storage.html) instead
-of Ecto for storing tokens, you can set `adapter` to `Guardian.DB.ETSAdapter`.
+To use [ETS](https://hexdocs.pm/elixir/erlang-term-storage.html) instead of
+Ecto for storing tokens, set `adapter` to `Guardian.DB.ETSAdapter` and `table`
+to the name of your table:
+
+```elixir
+config :guardian, Guardian.DB,
+  adapter: Guardian.DB.ETSAdapter,
+  table: :guardian_tokens
+```
+
+Create the table when your application starts, before anything uses it, from a
+process that lives as long as the application, such as `start/2`:
+
+```elixir
+:ets.new(:guardian_tokens, [:named_table, :set, :public])
+```
+
+ETS keeps tokens in memory on one node. They are lost when it restarts and are
+not shared with other nodes.
 
 To sweep expired tokens from your db you should add
 `Guardian.DB.Sweeper` to your supervision tree.

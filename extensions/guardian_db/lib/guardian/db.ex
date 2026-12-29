@@ -7,7 +7,7 @@ defmodule Guardian.DB do
   make a token inactive is to set the expiry and wait until it arrives.
 
   `Guardian.DB` takes an active role and stores each token in the database
-  verifying it's presence (based on it's jti) when `Guardian` verifies the
+  verifying its presence (based on its `jti` and `aud`) when `Guardian` verifies the
   token.
   If the token is not present in the DB, the `Guardian` token cannot be
   verified.
@@ -37,25 +37,26 @@ defmodule Guardian.DB do
 
   In order to sweep your expired tokens from the db, you'll need to add
   `Guardian.DB.Sweeper` to your supervision tree.
-  In your supervisor add it as a worker
 
   * `interval` - The interval between db sweeps to remove old tokens, in
   milliseconds. Defaults to 1 hour.
 
   ```elixir
-  worker(Guardian.DB.Sweeper, [interval: 60 * 60 * 1000])
+  children = [
+    {Guardian.DB.Sweeper, [interval: 60 * 60 * 1000]}
+  ]
   ```
 
   # Migration
 
-  `Guardian.DB` requires a table in your database. Create a migration like the
-  following:
+  `Guardian.DB` requires a table in your database. Once it is configured, generate
+  the migration with `mix guardian.db.gen.migration`, which creates:
 
   ```elixir
     create table(:guardian_tokens, primary_key: false) do
       add(:jti, :string, primary_key: true)
+      add(:aud, :string, primary_key: true)
       add(:typ, :string)
-      add(:aud, :string)
       add(:iss, :string)
       add(:sub, :string)
       add(:exp, :bigint)
@@ -65,30 +66,14 @@ defmodule Guardian.DB do
     end
   ```
 
-  `Guardian.DB` allow to use a custom schema name when creating the migration.
-  You can configure the schema name from config like the following:
+  To use a different table name, set `schema_name` before generating the migration:
 
   ```elixir
   config :guardian, Guardian.DB,
-    schema_name: "my_custom_schema
+    schema_name: "my_custom_schema"
   ```
 
-  And when you run `mix guardian.db.gen.migration` it'll generate the following
-  migration:
-
-  ```elixir
-    create table(:my_custom_schema, primary_key: false) do
-      add(:jti, :string, primary_key: true)
-      add(:typ, :string)
-      add(:aud, :string)
-      add(:iss, :string)
-      add(:sub, :string)
-      add(:exp, :bigint)
-      add(:jwt, :text)
-      add(:claims, :map)
-      timestamps()
-    end
-  ```
+  # Usage
 
   `Guardian.DB` works by hooking into the lifecycle of your token module.
 
@@ -96,6 +81,7 @@ defmodule Guardian.DB do
 
   * `after_encode_and_sign`
   * `on_verify`
+  * `on_refresh`
   * `on_exchange`
   * `on_revoke`
 
@@ -116,6 +102,12 @@ defmodule Guardian.DB do
     def on_verify(claims, token, _options) do
       with {:ok, _} <- Guardian.DB.on_verify(claims, token) do
         {:ok, claims}
+      end
+    end
+
+    def on_refresh({old_token, old_claims}, {new_token, new_claims}, _options) do
+      with {:ok, _, _} <- Guardian.DB.on_refresh({old_token, old_claims}, {new_token, new_claims}) do
+        {:ok, {old_token, old_claims}, {new_token, new_claims}}
       end
     end
 

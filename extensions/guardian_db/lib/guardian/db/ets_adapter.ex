@@ -1,6 +1,18 @@
 defmodule Guardian.DB.ETSAdapter do
   @moduledoc """
   Implement the Guardian.DB.Adapter for ETS
+
+  Set `table` to the name of a public table that your application creates when it starts:
+
+  ```elixir
+  config :guardian, Guardian.DB,
+    adapter: Guardian.DB.ETSAdapter,
+    table: :guardian_tokens
+  ```
+
+  ```elixir
+  :ets.new(:guardian_tokens, [:named_table, :set, :public])
+  ```
   """
 
   @behaviour Guardian.DB.Adapter

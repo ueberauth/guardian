@@ -8,7 +8,7 @@ defmodule Guardian.Phoenix.Socket do
   The main functions you'll be interested in are:
 
   * `Guardian.Phoenix.Socket.authenticated?` - check if the socket has been authenticated
-  * `Guardian.Phoenix.Socket.authenticate` - Sign in a resource to a socket. Similar to `Guardian.Plug.authenticate`
+  * `Guardian.Phoenix.Socket.authenticate` - Sign in a resource to a socket
 
   ### Getters
 
