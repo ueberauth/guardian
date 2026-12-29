@@ -75,8 +75,10 @@ if Code.ensure_loaded?(Plug) do
 
     defp return_error(conn, reason, opts) do
       handler = Pipeline.fetch_error_handler!(conn, opts)
-      conn = apply(handler, :auth_error, [conn, {:no_resource_found, reason}, opts])
-      Guardian.Plug.maybe_halt(conn, opts)
+
+      conn
+      |> handler.auth_error({:no_resource_found, reason}, opts)
+      |> Guardian.Plug.maybe_halt(opts)
     end
   end
 end

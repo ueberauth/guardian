@@ -83,7 +83,7 @@ if Code.ensure_loaded?(Plug) do
     `MyApp.ImplementationModule.Plug.current_token` and `MyApp.ImplementationModule.Plug.current_claims`.
     """
 
-    alias Guardian.Plug.Pipeline
+    alias Guardian.Plug.TokenVerifier
 
     import Plug.Conn
 
@@ -99,22 +99,7 @@ if Code.ensure_loaded?(Plug) do
 
     @impl Plug
     @spec call(Plug.Conn.t(), Keyword.t()) :: Plug.Conn.t()
-    def call(conn, opts) do
-      with nil <- Guardian.Plug.current_token(conn, opts),
-           {:ok, token} <- fetch_token_from_header(conn, opts),
-           module <- Pipeline.fetch_module!(conn, opts),
-           claims_to_check <- Guardian.Plug.claims_to_check(module, opts),
-           key <- storage_key(conn, opts),
-           verify_opts <- Guardian.Plug.resolve_secret(conn, opts),
-           {:ok, claims} <- Guardian.decode_and_verify(module, token, claims_to_check, verify_opts) do
-        conn
-        |> Guardian.Plug.put_current_token(token, key: key)
-        |> Guardian.Plug.put_current_claims(claims, key: key)
-      else
-        error ->
-          handle_error(conn, error, opts)
-      end
-    end
+    def call(conn, opts), do: TokenVerifier.call(conn, opts, &fetch_token_from_header/2)
 
     defp put_scheme_reg("", opts) do
       opts
@@ -134,33 +119,6 @@ if Code.ensure_loaded?(Plug) do
         Keyword.get(opts, :realm, "Bearer")
       else
         Keyword.get(opts, :scheme, "Bearer")
-      end
-    end
-
-    defp handle_error(conn, error, opts) do
-      if refresh_from_cookie_opts = fetch_refresh_from_cookie_options(opts) do
-        Guardian.Plug.VerifyCookie.refresh_from_cookie(conn, refresh_from_cookie_opts, opts)
-      else
-        apply_error(conn, error, opts)
-      end
-    end
-
-    defp apply_error(conn, {:error, reason}, opts) do
-      conn
-      |> Pipeline.fetch_error_handler!(opts)
-      |> apply(:auth_error, [conn, {:invalid_token, reason}, opts])
-      |> Guardian.Plug.maybe_halt(opts)
-    end
-
-    defp apply_error(conn, _, _) do
-      conn
-    end
-
-    defp fetch_refresh_from_cookie_options(opts) do
-      case Keyword.get(opts, :refresh_from_cookie) do
-        value when is_list(value) -> value
-        true -> []
-        _ -> nil
       end
     end
 
@@ -192,8 +150,5 @@ if Code.ensure_loaded?(Plug) do
         _ -> fetch_token_from_header(conn, opts, tail)
       end
     end
-
-    @spec storage_key(Plug.Conn.t(), Keyword.t()) :: String.t()
-    defp storage_key(conn, opts), do: Pipeline.fetch_key(conn, opts)
   end
 end

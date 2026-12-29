@@ -723,10 +723,11 @@ defmodule Guardian do
           }
           | {:error, any}
   def refresh(mod, old_token, opts) do
-    with token_mod <- Guardian.token_module(mod),
-         {:ok, _claims} <- apply(mod, :decode_and_verify, [old_token, %{}, opts]),
-         {:ok, old_stuff, new_stuff} <- apply(token_mod, :refresh, [mod, old_token, opts]) do
-      apply(mod, :on_refresh, [old_stuff, new_stuff, opts])
+    token_mod = Guardian.token_module(mod)
+
+    with {:ok, _claims} <- mod.decode_and_verify(old_token, %{}, opts),
+         {:ok, old_stuff, new_stuff} <- token_mod.refresh(mod, old_token, opts) do
+      mod.on_refresh(old_stuff, new_stuff, opts)
     else
       {:error, _} = err -> err
       err -> {:error, err}
@@ -765,11 +766,12 @@ defmodule Guardian do
           }
           | {:error, any}
   def exchange(mod, old_token, from_type, to_type, opts) do
-    with token_mod <- Guardian.token_module(mod),
-         {:ok, claims} <- apply(mod, :decode_and_verify, [old_token, %{}, opts]),
+    token_mod = Guardian.token_module(mod)
+
+    with {:ok, claims} <- mod.decode_and_verify(old_token, %{}, opts),
          :ok <- validate_exchange_type(claims, from_type),
-         {:ok, old_stuff, new_stuff} <- apply(token_mod, :exchange, [mod, old_token, from_type, to_type, opts]) do
-      apply(mod, :on_exchange, [old_stuff, new_stuff, opts])
+         {:ok, old_stuff, new_stuff} <- token_mod.exchange(mod, old_token, from_type, to_type, opts) do
+      mod.on_exchange(old_stuff, new_stuff, opts)
     else
       {:error, _} = err -> err
       err -> {:error, err}
@@ -794,9 +796,7 @@ defmodule Guardian do
   end
 
   @doc false
-  def token_module(mod) do
-    apply(mod, :config, [:token_module, @default_token_module])
-  end
+  def token_module(mod), do: mod.config(:token_module, @default_token_module)
 
   @doc false
   def ttl_to_seconds({seconds, unit}) when unit in [:second, :seconds],

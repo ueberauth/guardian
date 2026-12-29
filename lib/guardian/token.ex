@@ -56,7 +56,7 @@ defmodule Guardian.Token do
   Decode the token. Without verification of the claims within it.
   """
   @callback decode_token(mod :: module, token :: token, options :: Guardian.options()) ::
-              {:ok, token} | secret_error | decoding_error
+              {:ok, claims} | secret_error | decoding_error
 
   @doc """
   Verify the claims of a token.

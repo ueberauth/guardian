@@ -42,9 +42,10 @@ if Code.ensure_loaded?(Plug) do
       token = Guardian.Plug.current_token(conn, opts)
 
       if token do
+        handler = Guardian.Plug.Pipeline.fetch_error_handler!(conn, opts)
+
         conn
-        |> Guardian.Plug.Pipeline.fetch_error_handler!(opts)
-        |> apply(:auth_error, [conn, {:already_authenticated, :already_authenticated}, opts])
+        |> handler.auth_error({:already_authenticated, :already_authenticated}, opts)
         |> Guardian.Plug.maybe_halt(opts)
       else
         conn
