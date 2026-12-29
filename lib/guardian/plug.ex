@@ -356,7 +356,7 @@ if Code.ensure_loaded?(Plug) do
     @doc false
     @spec claims_to_check(module, Keyword.t()) :: Guardian.Token.claims()
     def claims_to_check(module, opts) do
-      claims = opts |> Keyword.get(:claims, %{}) |> Enum.into(%{}) |> Guardian.stringify_keys()
+      claims = (Keyword.get(opts, :claims) || %{}) |> Enum.into(%{}) |> Guardian.stringify_keys()
 
       if module.config(:verify_token_type, false) do
         Map.put_new_lazy(claims, "typ", fn -> to_string(module.default_token_type()) end)

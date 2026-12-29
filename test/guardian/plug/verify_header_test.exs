@@ -195,6 +195,17 @@ defmodule Guardian.Plug.VerifyHeaderTest do
     assert Guardian.Plug.current_claims(conn) == ctx.claims
   end
 
+  test "with a token and nil claims", ctx do
+    conn =
+      :get
+      |> conn("/")
+      |> put_req_header("authorization", ctx.token)
+      |> VerifyHeader.call(module: ctx.impl, error_handler: ctx.handler, claims: nil)
+
+    refute conn.status == 401
+    assert Guardian.Plug.current_token(conn, []) == ctx.token
+  end
+
   test "with an invalid token", ctx do
     conn =
       :get
