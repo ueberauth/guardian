@@ -220,7 +220,7 @@ defmodule Guardian.Permissions do
             ) :: boolean
       def any_permissions?(has_perms, test_perms) when is_map(test_perms) do
         has_perms = decode_permissions(has_perms)
-        test_perms = decode_permissions(test_perms)
+        test_perms = decode_required_permissions!(test_perms)
 
         Enum.any?(test_perms, fn {k, needs} ->
           has_perms |> Map.get(k) |> do_any_permissions?(MapSet.new(needs))
@@ -248,7 +248,7 @@ defmodule Guardian.Permissions do
             ) :: boolean
       def all_permissions?(has_perms, test_perms) when is_map(test_perms) do
         has_perms_bits = decode_permissions(has_perms)
-        test_perms_bits = decode_permissions(test_perms)
+        test_perms_bits = decode_required_permissions!(test_perms)
 
         Enum.all?(test_perms_bits, fn {k, needs} ->
           has = Map.get(has_perms_bits, k, [])
@@ -288,7 +288,26 @@ defmodule Guardian.Permissions do
 
       """
       def validate_permissions!(map) when is_map(map) do
-        Enum.all?(&do_validate_permissions!/1)
+        Enum.all?(map, fn {type, value} -> do_validate_permissions!({to_string(type), value}) == :ok end)
+      end
+
+      # Permissions in claims may come from an older configuration, so unknown sets there are ignored.
+      # Ignoring one in a requirement would drop the requirement, so that raises.
+      defp decode_required_permissions!(perms) do
+        for {type, value} <- perms do
+          known = Map.get(@normalized_perms, to_string(type))
+
+          if known == nil do
+            raise PermissionNotFoundError, message: "#{to_string(__MODULE__)} - Type: #{type}"
+          end
+
+          if is_integer(value) and not Guardian.Permissions.known_bits?(value, known) do
+            raise PermissionNotFoundError,
+              message: "#{to_string(__MODULE__)} Type: #{type} Missing Permissions: #{value}"
+          end
+        end
+
+        decode_permissions(perms)
       end
 
       defp do_decode_permissions(other), do: do_decode_permissions(other, "default")
@@ -359,6 +378,17 @@ defmodule Guardian.Permissions do
   for a permission set.
   """
   def max, do: -1
+
+  # Whether configured permissions make up all of an integer, `max/0` standing for every permission.
+  @doc false
+  def known_bits?(-1, _perms), do: true
+
+  def known_bits?(value, perms) do
+    value ==
+      Enum.reduce(perms, 0, fn {_, bits}, acc ->
+        if Bitwise.band(value, bits) == bits, do: Bitwise.bor(acc, bits), else: acc
+      end)
+  end
 
   @doc false
   def normalize_permissions(perms) do

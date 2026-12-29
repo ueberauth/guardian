@@ -292,4 +292,58 @@ defmodule Guardian.PermissionsTest do
       refute conn.halted
     end
   end
+
+  describe "a permission set that is not configured" do
+    alias Guardian.Permissions.PermissionNotFoundError
+
+    test "raises when required" do
+      for required <- [%{admin: [:write]}, %{"admin" => 1}, %{user: [:read], admin: [:write]}] do
+        assert_raise PermissionNotFoundError, fn -> Impl.all_permissions?(%{user: [:read]}, required) end
+        assert_raise PermissionNotFoundError, fn -> Impl.any_permissions?(%{user: [:read]}, required) end
+      end
+    end
+
+    test "raises from the plug" do
+      conn =
+        :get
+        |> conn("/")
+        |> Pipeline.call(module: Impl, error_handler: Handler)
+        |> Guardian.Plug.put_current_claims(%{"pem" => %{"user" => 1}})
+
+      for opts <- [[ensure: %{admin: [:write]}], [one_of: [%{admin: [:write]}]]] do
+        assert_raise PermissionNotFoundError, fn ->
+          Guardian.Permissions.call(conn, Guardian.Permissions.init(opts))
+        end
+      end
+    end
+
+    test "integers raise unless configured permissions make up all their bits" do
+      for bits <- [0b100, 0b101, -2] do
+        assert_raise PermissionNotFoundError, fn -> Impl.all_permissions?(%{user: [:read]}, %{user: bits}) end
+      end
+
+      assert Impl.all_permissions?(%{user: [:read]}, %{user: 0b01})
+      refute Impl.all_permissions?(%{user: [:read]}, %{user: 0b11})
+      refute Impl.all_permissions?(%{user: [:read]}, %{user: Impl.max()})
+      assert Impl.all_permissions?(%{"user" => -1}, %{user: Impl.max()})
+      assert Impl.all_permissions?(%{"user" => 0b101}, %{user: [:read]})
+    end
+
+    test "is ignored when held" do
+      assert Impl.all_permissions?(%{"user" => 1, "retired" => 1}, %{user: [:read]})
+      refute Impl.all_permissions?(%{"retired" => 1}, %{user: [:read]})
+    end
+  end
+
+  describe "validate_permissions!" do
+    test "accepts configured permissions" do
+      assert Impl.validate_permissions!(%{user: [:read], profile: ["write"]})
+    end
+
+    test "raises for unknown ones" do
+      for perms <- [%{user: [:nope]}, %{nope: [:read]}] do
+        assert_raise Guardian.Permissions.PermissionNotFoundError, fn -> Impl.validate_permissions!(perms) end
+      end
+    end
+  end
 end
