@@ -6,6 +6,11 @@ on:
   push:
     branches:
       - main
+  merge_group:
+
+permissions:
+  contents: read
+
 jobs:
   Test:
     runs-on: ubuntu-latest
@@ -32,9 +37,9 @@ jobs:
       MIX_ENV: test
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             deps
@@ -44,7 +49,7 @@ jobs:
             ${{ runner.os }}-otp-${{ matrix.versions.otp }}-elixir-${{ matrix.versions.elixir }}-mix-
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           otp-version: ${{matrix.versions.otp}}
           elixir-version: ${{matrix.versions.elixir}}
@@ -52,6 +57,9 @@ jobs:
       - name: Install Dependencies
         run: |
           mix deps.get
+
+      - name: Compile Without Warnings
+        run: mix compile --warnings-as-errors --force
 
       - name: Run Tests
         run: mix test
@@ -61,13 +69,13 @@ jobs:
     name: Linting
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
-          elixir-version: "1.16"
-          otp-version: "26"
+          version-file: .tool-versions
+          version-type: strict
 
       - name: Install Dependencies
         run: |
@@ -80,6 +88,9 @@ jobs:
 
       - name: Run Credo
         run: mix credo
+
+      - name: Build Hex Package
+        run: mix hex.build
 
   Extensions:
     runs-on: ubuntu-latest
@@ -109,10 +120,10 @@ jobs:
         working-directory: extensions/${{ matrix.extension }}
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           version-file: .tool-versions
           version-type: strict
