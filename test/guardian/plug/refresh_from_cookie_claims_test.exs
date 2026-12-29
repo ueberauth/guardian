@@ -150,4 +150,45 @@ defmodule Guardian.Plug.RefreshFromCookieClaimsTest do
       end
     end
   end
+
+  describe "claims given at both levels" do
+    defmodule Levels do
+      @moduledoc false
+      use Guardian, otp_app: :guardian, issuer: "MyApp", secret_key: "secret"
+
+      def subject_for_token(%{id: id}, _claims), do: {:ok, id}
+      def resource_from_claims(%{"sub" => id}), do: {:ok, %{id: id}}
+    end
+
+    defmodule LevelsHandler do
+      @moduledoc false
+      def auth_error(conn, reason, _opts), do: Plug.Conn.send_resp(conn, 401, inspect(reason))
+    end
+
+    defp with_cookie(claims, opts) do
+      {:ok, token, _} = Levels.encode_and_sign(%{id: "jane"}, claims, token_type: "refresh")
+
+      :get
+      |> conn("/")
+      |> put_req_cookie("guardian_default_token", token)
+      |> Pipeline.call(module: Levels, error_handler: LevelsHandler)
+      |> VerifyHeader.call(VerifyHeader.init(opts))
+    end
+
+    test "must all be satisfied" do
+      opts = [claims: %{"aud" => "web"}, refresh_from_cookie: [claims: %{"aud" => "remember"}]]
+
+      assert with_cookie(%{"aud" => "web"}, opts).halted
+      assert with_cookie(%{"aud" => "remember"}, opts).halted
+      assert Guardian.Plug.authenticated?(with_cookie(%{"aud" => ["web", "remember"]}, opts))
+    end
+
+    test "an expired cookie is ignored whatever its claims" do
+      conn =
+        with_cookie(%{"exp" => Guardian.timestamp() - 10}, claims: %{"role" => "member"}, refresh_from_cookie: true)
+
+      refute conn.halted
+      refute Guardian.Plug.authenticated?(conn)
+    end
+  end
 end
