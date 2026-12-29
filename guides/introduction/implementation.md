@@ -31,7 +31,7 @@ When creating tokens, you can add custom claims to your tokens. The resulting to
 
 * the claims provided by your token
 * the claims you pass in
-* any changes you make in your `Guardian.build_claims` callback
+* any changes you make in your `build_claims/3` callback
 
 For example:
 
@@ -47,12 +47,13 @@ The most basic setup for an implementation module consists of `use Guardian` pas
 defmodule MyApp.TokenImpl do
   use Guardian, otp_app: :my_app
 
-  def subject_for_token(resource, options) do
-    {:ok, resource.id}
+  def subject_for_token(resource, _claims) do
+    {:ok, to_string(resource.id)}
   end
 
   def resource_from_claims(claims) do
-    # find user from claims["sub"] or other information you stored inside claims
+    # Find the user from claims["sub"] or other information you stored in the claims.
+    # Return {:ok, resource} or {:error, reason}.
   end
 end
 ```
@@ -76,7 +77,7 @@ All other [callbacks](introduction-implementation.html#callbacks) have a default
 Some thought about what this is can be useful. If you have more than one type of struct that you want to be able to authenticate prefixing with some type of struct identifier is helpful to switch (prefix can be pattern matched, suffix cannot). Once your token is out in the wild, you will need to support all of those subject schemes until the last issued token expires or is revoked. An example of pattern matching via a prefix:
 
 ```elixir
-def subject_for_token(%User{uid: uid} = user, _claims) do
+def subject_for_token(%User{uid: uid}, _claims) do
   {:ok, "User:#{uid}"}
 end
 

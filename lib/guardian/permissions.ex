@@ -24,15 +24,16 @@ defmodule Guardian.Permissions do
   ```elixir
   defmodule MyApp.Auth.Token do
 
-    use Guardian, otp_app: :my_app,
-                           permissions: %{
-                           default: [:public_profile, :user_about_me]
-                           user_actions: %{
-                             books: 0b1,
-                             fitness: 0b100,
-                             music: 0b1000,
-                           }
-                         }
+    use Guardian,
+      otp_app: :my_app,
+      permissions: %{
+        default: [:public_profile, :user_about_me],
+        user_actions: %{
+          books: 0b1,
+          fitness: 0b100,
+          music: 0b1000
+        }
+      }
 
     use Guardian.Permissions, encoding: Guardian.Permissions.BitwiseEncoding
     # Per default permissions will be encoded Bitwise, but other encoders also exist
@@ -52,7 +53,7 @@ defmodule Guardian.Permissions do
   ```
 
   This will take the permission set in the `opts` at `:permissions` and
-  put it into the `"pems"` key of the claims as a map of `%{set_name => integer}`.
+  put it into the `"pem"` key of the claims as a map of `%{set_name => integer}`.
 
   The permissions can be defined as a list (positional value based on index)
   or a map where the value for each permission is manually provided.
@@ -163,7 +164,7 @@ defmodule Guardian.Permissions do
          iex> MyTokens.decode_permissions(%{default: [:public_profile]})
          %{default: [:public_profile]}
 
-         iex> MyTokens.decode_permissions{%{"default" => 1, "user_actions" => 1}}
+         iex> MyTokens.decode_permissions(%{"default" => 1, "user_actions" => 1})
          %{default: [:public_profile], user_actions: [:books]}
 
       When using integers (after encoding to claims), unknown bit positions are ignored.

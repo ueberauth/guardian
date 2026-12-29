@@ -22,8 +22,8 @@ When we `use Guardian.Plug.Pipeline`, it's just wrapping up a bunch of plugs for
 The first step is to use the pipeline plug to specify the implementation module and error handler.
 
 ```elixir
-plug Guardian.Plug.Pipeline, module: AuthMe.UserManager.Guardian,
-                             error_handler: AuthMe.UserManager.ErrorHandlers.JSON
+plug Guardian.Plug.Pipeline, module: AuthMe.Guardian,
+                             error_handler: AuthMeWeb.ErrorHandlers.JSON
 ```
 
 This injects the module and error handler into the `conn` struct and makes them available to downstream plugs.
@@ -64,8 +64,8 @@ That's effectively our entire pipeline. Putting it all together in a Phoenix rou
 
 ```elixir
 pipeline :auth do
-  plug Guardian.Plug.Pipeline, module: AuthMe.UserManager.Guardian,
-                               error_handler: AuthMe.UserManager.ErrorHandlers.JSON
+  plug Guardian.Plug.Pipeline, module: AuthMe.Guardian,
+                               error_handler: AuthMeWeb.ErrorHandlers.JSON
 
   plug Guardian.Plug.VerifySession, claims: %{"typ" => "access"}
   plug Guardian.Plug.VerifyHeader, claims: %{"typ" => "access"}
@@ -83,10 +83,10 @@ end
 You can take the above setup and wrap it up in a plug all of its own.
 
 ```elixir
-defmodule AuthMe.UserManager.Pipeline do
+defmodule AuthMeWeb.AuthPipeline do
   use Guardian.Plug.Pipeline, otp_app: :auth_me,
-                              module: AuthMe.UserManager.Guardian,
-                              error_handler: AuthMe.UserManager.ErrorHandlers.JSON
+                              module: AuthMe.Guardian,
+                              error_handler: AuthMeWeb.ErrorHandlers.JSON
 
   plug Guardian.Plug.VerifySession, claims: %{"typ" => "access"}
   plug Guardian.Plug.VerifyHeader, claims: %{"typ" => "access"}
@@ -101,10 +101,10 @@ This is a plug that you can use anywhere you'd normally use a plug.
 # phoenix router
 
 pipeline :auth do
-  plug AuthMe.UserManager.Pipeline
+  plug AuthMeWeb.AuthPipeline
 end
 
-scope "/", AuthMe do
+scope "/", AuthMeWeb do
   pipe_through [:auth]
 end
 ```
@@ -115,15 +115,15 @@ Sometimes we need to change out the error handler. For example maybe in one area
 
 ```elixir
   pipeline :auth do
-    plug AuthMe.UserManager.Pipeline
+    plug AuthMeWeb.AuthPipeline
   end
 
   pipeline :auth_html_errors do
-    plug Guardian.Plug.Pipeline, error_handler: AuthMe.UserManager.ErrorHandlers.HTML
+    plug Guardian.Plug.Pipeline, error_handler: AuthMeWeb.ErrorHandlers.HTML
   end
 
   pipeline :auth_json_errors do
-    plug Guardian.Plug.Pipeline, error_handler: AuthMe.UserManager.ErrorHandlers.JSON
+    plug Guardian.Plug.Pipeline, error_handler: AuthMeWeb.ErrorHandlers.JSON
   end
 
   scope "/api" do
@@ -171,8 +171,8 @@ In this example we'll show it without the Pipeline module. Using the pipeline mo
 
 ```elixir
 pipeline :maybe_auth do
-  plug Guardian.Plug.Pipeline, module: AuthMe.UserManager.Guardian,
-                               error_handler: AuthMe.UserManager.ErrorHandlers.JSON
+  plug Guardian.Plug.Pipeline, module: AuthMe.Guardian,
+                               error_handler: AuthMeWeb.ErrorHandlers.JSON
   plug Guardian.Plug.VerifySession, claims: %{"typ" => "access"}
   plug Guardian.Plug.VerifyHeader, claims: %{"typ" => "access"}
   # if there isn't anyone logged in we don't want to return an error. Use allow_blank

@@ -68,7 +68,7 @@ end
 ```
 
 ```elixir
-use Mix.Config
+import Config
 
 config :my_app, MyApp.TokenModuleCustom,
   token_module: MyApp.CustomTokenBackend
@@ -78,7 +78,7 @@ All configuration for your implementation module can be done this way - either v
 
 Check the [implementation module docs](introduction-implementation.html) for more information.
 
-# Tutorials
+## Tutorials
 
 * [Getting started](tutorial-start.html)
 

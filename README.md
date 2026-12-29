@@ -44,7 +44,7 @@ Add Guardian to your application to your list of dependencies in `mix.exs`:
 ```elixir
 defp deps do
   [
-    {:guardian, "~> 2.3"}
+    {:guardian, "~> 2.6"}
   ]
 end
 ```
@@ -82,7 +82,7 @@ defmodule MyApp.Guardian do
 end
 ```
 
-Next we need to add our configuration to `config/config.exs`:
+Next we need to add our configuration to `config/config.exs`. In production, set `secret_key` in `config/runtime.exs` from an environment variable instead of committing it:
 
 ```elixir
 config :my_app, MyApp.Guardian,
@@ -220,7 +220,7 @@ The default token type of `Guardian` is JWT. It accepts many options but you rea
 * `token_verify_module` - default `Guardian.Token.Jwt.Verify`. The module that verifies the claims
 * `allowed_algos` - The allowed algos to use for encoding and decoding.
   See `JOSE` for available. Default `["HS512"]`
-* `ttl` - The default time to live for all tokens. See the type in Guardian.ttl
+* `ttl` - The default time to live for all tokens. See `t:Guardian.Token.ttl/0`
 * `token_ttl` a map of `token_type` to `ttl`. Set specific ttls for specific types of tokens
 * `allowed_drift` The drift that is allowed when decoding/verifying a token in milliseconds
 * `verify_issuer` Default false
@@ -345,12 +345,12 @@ defmodule MyApp.AuthAccessPipeline do
   plug Guardian.Plug.VerifySession, claims: %{"typ" => "access"}
   plug Guardian.Plug.VerifyHeader, claims: %{"typ" => "access"}
   plug Guardian.Plug.EnsureAuthenticated
-  plug Guardian.Plug.LoadResource, allow_blank: true
+  plug Guardian.Plug.LoadResource
 end
 ```
 
 By default, the LoadResource plug will return an error if no resource can be found.
-You can override this behaviour using the `allow_blank: true` option.
+Use the `allow_blank: true` option where a request without a resource should continue, such as on public pages.
 
 Add your implementation module and error handler to your configuration:
 
@@ -492,7 +492,7 @@ See the [key generation docs](https://hexdocs.pm/jose/key-generation.html) from 
 To get off the ground quickly, set your `secret_key` in your Guardian config with the output of either:
 
 ```bash
-$ mix guardian.gen.secret`
+$ mix guardian.gen.secret
 ```
 
 or

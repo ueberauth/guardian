@@ -19,8 +19,8 @@ if Code.ensure_loaded?(Plug) do
 
     These can be set either:
 
-    1. Upstream on the connection with `plug Guardian.Pipeline`
-    2. Upstream on the connection with `Guardian.Pipeline.{put_module, put_error_handler, put_key}`
+    1. Upstream on the connection with `plug Guardian.Plug.Pipeline`
+    2. Upstream on the connection with `Guardian.Plug.Pipeline.{put_module, put_error_handler, put_key}`
     3. Inline with an option of `:module`, `:error_handler`, `:key`
 
     If a token is found but is invalid, the error handler will be called with
