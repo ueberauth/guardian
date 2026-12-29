@@ -9,9 +9,16 @@ on:
         description: Package directory to publish ("." for guardian itself)
         type: string
         required: true
+      tag:
+        description: Release tag to publish
+        type: string
+        required: true
     secrets:
       HEX_API_KEY:
         required: true
+
+permissions:
+  contents: read
 
 jobs:
   publish:
@@ -20,16 +27,19 @@ jobs:
     env:
       # Extensions depend on the published guardian instead of the in-repo path.
       HEX_PUBLISH: "1"
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ inputs.tag || github.event.release.tag_name }}
+          persist-credentials: false
 
       # Manually published releases are mapped to a package by their tag:
       # `vX.Y.Z` is guardian, `guardian_<name>-vX.Y.Z` is extensions/guardian_<name>.
-      - name: Resolve Package Path
+      - name: Resolve Package
         id: package
         env:
           INPUT_PATH: ${{ inputs.path }}
-          TAG: ${{ github.event.release.tag_name }}
         run: |
           if [ -n "$INPUT_PATH" ]; then
             path="$INPUT_PATH"
@@ -39,10 +49,33 @@ jobs:
             path="extensions/${TAG%-v*}"
           fi
           test -f "$path/mix.exs" || { echo "No mix.exs in $path"; exit 1; }
-          echo "path=$path" >> "$GITHUB_OUTPUT"
+
+          version="$(sed -E 's/^(.*-)?v([0-9])/\2/' <<< "$TAG")"
+          grep -qF "@version \"$version\"" "$path/mix.exs" || { echo "$path/mix.exs is not at $version"; exit 1; }
+
+          name="guardian"
+          if [ "$path" != "." ]; then name="$(basename "$path")"; fi
+
+          {
+            echo "path=$path"
+            echo "url=https://hex.pm/api/packages/$name/releases/$version"
+          } >> "$GITHUB_OUTPUT"
+
+      # Hex refuses to replace an older release, so a re-run only publishes the docs.
+      - name: Check Whether the Release Is on Hex
+        id: hex
+        env:
+          URL: ${{ steps.package.outputs.url }}
+        run: |
+          status="$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 "$URL")"
+          case "$status" in
+            200) echo "published=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unexpected status $status from $URL"; exit 1 ;;
+          esac
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           version-file: .tool-versions
           version-type: strict
@@ -56,6 +89,17 @@ jobs:
 
       - name: Run Hex Publish
         working-directory: ${{ steps.package.outputs.path }}
-        run: mix hex.publish --yes
+        run: |
+          if [ "$PUBLISHED" = "true" ]; then
+            mix hex.publish docs --yes
+          else
+            mix hex.publish --yes
+          fi
         env:
+          PUBLISHED: ${{ steps.hex.outputs.published }}
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+
+      - name: Verify the Release Is on Hex
+        env:
+          URL: ${{ steps.package.outputs.url }}
+        run: curl -sSf -o /dev/null --retry 6 --retry-delay 10 --retry-all-errors "$URL"

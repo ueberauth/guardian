@@ -6,32 +6,48 @@ on:
       - 'main'
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     outputs:
-      paths_released: ${{ steps.release.outputs.paths_released }}
+      packages: ${{ steps.packages.outputs.packages }}
     steps:
       - name: Run Release Please
         id: release
-        uses: googleapis/release-please-action@v5
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # One run can release several packages, some from commits newer than the
+      # one that triggered it, so each package is published from its own tag.
+      - name: List Released Packages
+        id: packages
+        env:
+          OUTPUTS: ${{ toJSON(steps.release.outputs) }}
+        run: |
+          packages="$(jq -c '. as $out
+            | (.paths_released // "[]" | fromjson)
+            | map({path: ., tag: $out[if . == "." then "tag_name" else "\(.)--tag_name" end]})' <<< "$OUTPUTS")"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
   # Releases created with GITHUB_TOKEN do not trigger the `release` event,
   # so publish each released package to Hex directly.
   publish:
     needs: release-please
-    if: needs.release-please.outputs.paths_released != '[]' && needs.release-please.outputs.paths_released != ''
+    if: needs.release-please.outputs.packages != '[]' && needs.release-please.outputs.packages != ''
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+        package: ${{ fromJSON(needs.release-please.outputs.packages) }}
     uses: ./.github/workflows/release.yml
     with:
-      path: ${{ matrix.path }}
-    secrets: inherit
+      path: ${{ matrix.package.path }}
+      tag: ${{ matrix.package.tag }}
+    secrets:
+      HEX_API_KEY: ${{ secrets.HEX_API_KEY }}

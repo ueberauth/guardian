@@ -6,7 +6,6 @@ on:
     - cron: "30 1 * * *"
 
 permissions:
-  contents: write
   issues: write
   pull-requests: write
 
@@ -14,7 +13,7 @@ jobs:
   stale:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/stale@v10
+      - uses: actions/stale@1e223db275d687790206a7acac4d1a11bd6fe629 # v10.4.0
         with:
           days-before-issue-stale: 30
           days-before-issue-close: 15
@@ -22,7 +21,7 @@ jobs:
           days-before-pr-close: 60
 
           stale-issue-label: "stale:discard"
-          exempt-issue-labels: "stale:keep"
+          exempt-issue-labels: "stale:keep,Kind:Bug"
           stale-issue-message: >
             This issue has been automatically marked as "stale:discard". **If this issue still relevant, please leave
             any comment** (for example, "bump"), and we'll keep it open. We are sorry that we haven't been able to
