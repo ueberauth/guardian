@@ -61,6 +61,7 @@ if Code.ensure_loaded?(Plug) do
       module = Pipeline.fetch_module!(conn, opts)
 
       case apply(module, :resource_from_claims, [claims]) do
+        {:ok, nil} -> {:error, :no_resource_found, conn, opts}
         {:ok, resource} -> {:ok, resource, conn, opts}
         {:error, reason} -> {:error, reason, conn, opts}
         _ -> {:error, :no_resource_found, conn, opts}

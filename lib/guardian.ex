@@ -207,6 +207,8 @@ defmodule Guardian do
   Fetches the resource that is represented by claims.
 
   For JWT this would normally be found in the `sub` field.
+
+  Return an error when the resource no longer exists. `{:ok, nil}` is treated as no resource found.
   """
   @callback resource_from_claims(claims :: Guardian.Token.claims()) :: {:ok, Guardian.Token.resource()} | {:error, atom}
 
@@ -648,7 +650,8 @@ defmodule Guardian do
   Fetch the resource and claims directly from a token.
 
   This is a convenience function that first decodes the token using
-  `Guardian.decode_and_verify/4` and then loads the resource.
+  `Guardian.decode_and_verify/4` and then loads the resource. It returns
+  `{:error, :no_resource_found}` when `resource_from_claims` gives `{:ok, nil}`.
   """
 
   @spec resource_from_token(
@@ -659,8 +662,11 @@ defmodule Guardian do
         ) :: {:ok, Guardian.Token.resource(), Guardian.Token.claims()} | {:error, any}
   def resource_from_token(mod, token, claims_to_check \\ %{}, opts \\ []) do
     with {:ok, claims} <- Guardian.decode_and_verify(mod, token, claims_to_check, opts),
-         {:ok, resource} <- returning_tuple({mod, :resource_from_claims, [claims]}) do
+         {:ok, resource} when not is_nil(resource) <- returning_tuple({mod, :resource_from_claims, [claims]}) do
       {:ok, resource, claims}
+    else
+      {:ok, nil} -> {:error, :no_resource_found}
+      {:error, _} = err -> err
     end
   end
 
