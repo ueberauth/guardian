@@ -59,6 +59,7 @@ You'll need to add it to:
 * `after_encode_and_sign`
 * `on_verify`
 * `on_refresh`
+* `on_exchange`
 * `on_revoke`
 
 For example:
@@ -85,6 +86,10 @@ defmodule MyApp.AuthTokens do
     with {:ok, _, _} <- Guardian.DB.on_refresh({old_token, old_claims}, {new_token, new_claims}) do
       {:ok, {old_token, old_claims}, {new_token, new_claims}}
     end
+  end
+
+  def on_exchange(old, new, _options) do
+    Guardian.DB.on_exchange(old, new)
   end
 
   def on_revoke(claims, token, _options) do
