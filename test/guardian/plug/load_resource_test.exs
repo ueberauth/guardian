@@ -104,4 +104,36 @@ defmodule Guardian.Plug.LoadResourceTest do
       assert @resource == Guardian.Plug.current_resource(conn, [])
     end
   end
+
+  describe "when the implementation returns {:ok, nil}" do
+    defmodule NilResource do
+      @moduledoc false
+      use Guardian, otp_app: :guardian, issuer: "MyApp", secret_key: "secret"
+
+      def subject_for_token(%{id: id}, _claims), do: {:ok, id}
+      def resource_from_claims(_claims), do: {:ok, nil}
+    end
+
+    setup ctx do
+      {:ok, token, claims} = NilResource.encode_and_sign(%{id: "gone"})
+      conn = ctx.conn |> Guardian.Plug.put_current_token(token) |> Guardian.Plug.put_current_claims(claims)
+      {:ok, conn: conn, token: token}
+    end
+
+    test "it fails", ctx do
+      conn = LoadResource.call(ctx.conn, module: NilResource, error_handler: ctx.handler)
+      assert {401, _, "{:no_resource_found, :no_resource_found}"} = sent_resp(conn)
+      assert conn.halted
+    end
+
+    test "it continues with allow_blank", ctx do
+      conn = LoadResource.call(ctx.conn, module: NilResource, error_handler: ctx.handler, allow_blank: true)
+      refute conn.halted
+      assert Guardian.Plug.current_resource(conn) == nil
+    end
+
+    test "resource_from_token returns an error", ctx do
+      assert {:error, :no_resource_found} = NilResource.resource_from_token(ctx.token)
+    end
+  end
 end
