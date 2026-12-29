@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.6.1](https://github.com/ueberauth/guardian/compare/v2.6.0...v2.6.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** require jose 1.11.13 or later ([#779](https://github.com/ueberauth/guardian/issues/779)) ([d5a14a6](https://github.com/ueberauth/guardian/commit/d5a14a6cba866ac86f5cd738c1b1ff368e1ddf22))
+* **jwt:** reject missing issuers, empty secrets and malformed tokens ([#778](https://github.com/ueberauth/guardian/issues/778)) ([c415e22](https://github.com/ueberauth/guardian/commit/c415e2291b9eb16896520c9da7d6320743930911))
+* **permissions:** raise when a required permission is not configured ([#777](https://github.com/ueberauth/guardian/issues/777)) ([85c537b](https://github.com/ueberauth/guardian/commit/85c537b05da470e23f9981c515137e213052bfbf))
+* **plug:** accept nil for the claims option ([#775](https://github.com/ueberauth/guardian/issues/775)) ([0efaa96](https://github.com/ueberauth/guardian/commit/0efaa96044811b4eae01eca2ff760e5b7f0c2c9b))
+* **plug:** always clear local credentials on sign_out ([#774](https://github.com/ueberauth/guardian/issues/774)) ([633338d](https://github.com/ueberauth/guardian/commit/633338d96764dca56f048d79e6fd136009dbd82b))
+* treat a nil resource as not found ([#776](https://github.com/ueberauth/guardian/issues/776)) ([279b440](https://github.com/ueberauth/guardian/commit/279b440f7324fa284990ed54b19d502b5f1c325a))
+
 ## [2.6.0](https://github.com/ueberauth/guardian/compare/v2.5.1...v2.6.0) (2026-12-28)
 
 
