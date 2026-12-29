@@ -172,7 +172,7 @@ defmodule Guardian.Mixfile do
 
   defp deps do
     [
-      {:jose, "~> 1.11.9"},
+      {:jose, "~> 1.11 and >= 1.11.13"},
 
       # Optional dependencies
       {:plug, "~> 1.3.3 or ~> 1.4", optional: true},
