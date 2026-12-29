@@ -1,7 +1,7 @@
 defmodule Guardian.DB.Mixfile do
   use Mix.Project
 
-  @version "3.0.0"
+  @version "3.0.1"
   @source_url "https://github.com/ueberauth/guardian"
   @source_path "extensions/guardian_db"
 
