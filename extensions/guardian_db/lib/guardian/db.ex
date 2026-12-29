@@ -96,6 +96,7 @@ defmodule Guardian.DB do
 
   * `after_encode_and_sign`
   * `on_verify`
+  * `on_exchange`
   * `on_revoke`
 
   For example:
@@ -116,6 +117,10 @@ defmodule Guardian.DB do
       with {:ok, _} <- Guardian.DB.on_verify(claims, token) do
         {:ok, claims}
       end
+    end
+
+    def on_exchange(old, new, _options) do
+      Guardian.DB.on_exchange(old, new)
     end
 
     def on_revoke(claims, token, _options) do
@@ -180,6 +185,20 @@ defmodule Guardian.DB do
     after_encode_and_sign(%{}, new_claims["typ"], new_claims, new_token)
 
     {:ok, {old_token, old_claims}, {new_token, new_claims}}
+  end
+
+  @doc """
+  When a token is exchanged for another type, adds the new token in the DB.
+
+  The old token stays valid, so the same refresh token can be exchanged again.
+  Without this hook a new token of a tracked type fails `on_verify` with
+  `{:error, :token_not_found}`. That includes the access tokens created by the
+  `:refresh_from_cookie` option of the verify plugs.
+  """
+  def on_exchange({_old_token, _old_claims} = old_stuff, {new_token, new_claims} = new_stuff) do
+    with {:ok, _} <- after_encode_and_sign(%{}, new_claims["typ"], new_claims, new_token) do
+      {:ok, old_stuff, new_stuff}
+    end
   end
 
   @doc """
