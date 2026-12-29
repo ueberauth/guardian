@@ -19,11 +19,10 @@ defmodule GuardianPhoenix.MixProject do
       build_embedded: production?,
       start_permanent: production?,
       test_coverage: [tool: ExCoveralls],
-      xref: [exclude: [:phoenix]],
       dialyzer: [
-        plt_add_deps: :transitive,
+        plt_add_deps: :app_tree,
         plt_add_apps: [:mix],
-        flags: [:race_conditions, :no_opaque]
+        flags: [:no_opaque]
       ],
 
       # Hex
@@ -61,8 +60,7 @@ defmodule GuardianPhoenix.MixProject do
       {:credo, ">= 0.0.0", only: [:dev, :test], runtime: false},
       {:dialyxir, ">= 1.0.0-rc4", only: [:dev], runtime: false},
       {:ex_doc, ">= 0.0.0", only: [:dev], runtime: false},
-      {:excoveralls, ">= 0.0.0", only: [:test], runtime: false},
-      {:inch_ex, ">= 0.0.0", only: [:dev], runtime: false}
+      {:excoveralls, ">= 0.0.0", only: [:test], runtime: false}
     ]
   end
 

@@ -226,7 +226,7 @@ to replace `Guardian.Plug.VerifyCookie` plug [#675](https://github.com/ueberauth
 * Deprecates Hooks in favour of callbacks on particular implementations
 * Removes Phoenix macros in favour of plain functions
 
-See the [0.14 to 1.0 Upgrade Guide](upgrade_guides/0.14.to.1.0.md) for detailed updating instructions
+See the [0.14 to 1.0 Upgrade Guide](guides/upgrading/v1.0.md) for detailed updating instructions
 
 ## v0.14.5
 

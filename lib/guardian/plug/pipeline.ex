@@ -150,7 +150,7 @@ if Code.ensure_loaded?(Plug) do
           end
         end
 
-        defp config(opts, key, default \\ nil) do
+        defp config(opts, key) do
           unquote(opts)
           |> Keyword.merge(opts)
           |> config()
@@ -162,7 +162,7 @@ if Code.ensure_loaded?(Plug) do
           pipeline_opts = [
             module: config(opts, :module),
             error_handler: config(opts, :error_handler),
-            key: config(opts, :key, Guardian.Plug.default_key())
+            key: config(opts, :key)
           ]
 
           Pipeline.call(conn, pipeline_opts)
